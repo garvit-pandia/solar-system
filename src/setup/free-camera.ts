@@ -5,6 +5,12 @@ const LOOK_SENSITIVITY = 0.0022;
 const ZOOM_STEP = 1.25;
 /** Zoom lerp rate — wheel zoom eases instead of stepping. */
 const ZOOM_SMOOTH = 10;
+/**
+ * Anchor refresh threshold (fraction of the anchor value). When the settled
+ * zoom target has moved further than this from the anchor, the anchor re-bases
+ * (without a probe) in update(). ~8× from either side.
+ */
+const DOLLY_SETTLE_FACTOR = 8;
 
 const clamp = (v: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, v));
@@ -47,6 +53,22 @@ export class FreeCamera {
    */
   private zoom = 30;
   private zoomTarget = 30;
+  /**
+   * True when zoom/zoomTarget describe a FRESH probe of what's ahead. While
+   * a dolly animation is in flight the probe is stale on arrival — re-probing
+   * per wheel event restarts the easing from a moving baseline and the wheel
+   * "glitches" (stutters, then jolts when the raycast anchor switches from a
+   * body to the origin fallback). The flag gates re-probing to settled states
+   * (dolly finished, drag ended, controller (re)entered).
+   */
+  private anchored = false;
+  /**
+   * The zoomTarget value the current anchor was probed at. Wheel steps
+   * compose multiplicatively on top of it; if they accumulate past ~8× the
+   * anchor is refreshed (no probe — just a new base) so a long scroll burst
+   * can never drift arbitrarily far from the real distance to what's ahead.
+   */
+  private anchorValue = 30;
   private readonly euler = new THREE.Euler(0, 0, 0, "YXZ");
 
   /** Raycast probe for the wheel-zoom baseline (zero per-frame allocs). */
@@ -57,6 +79,8 @@ export class FreeCamera {
   private pointerId = -1;
   private lastX = 0;
   private lastY = 0;
+  /** Accumulated drag distance — detects look rotations for anchor reset. */
+  private dragMoved = 0;
 
   constructor(options: FreeCameraOptions) {
     this.camera = options.camera;
@@ -79,6 +103,8 @@ export class FreeCamera {
     // of that distance: zooming never dead-ends at a limit and never
     // tunnels through a nearby body.
     this.zoom = this.zoomTarget = this.probeDistance();
+    this.anchorValue = this.zoomTarget;
+    this.anchored = true;
   };
 
   exit = (): void => {
@@ -106,35 +132,48 @@ export class FreeCamera {
     const dy = e.clientY - this.lastY;
     this.lastX = e.clientX;
     this.lastY = e.clientY;
+    this.dragMoved += Math.abs(dx) + Math.abs(dy);
     this.yaw -= dx * LOOK_SENSITIVITY;
     this.pitch = clamp(this.pitch - dy * LOOK_SENSITIVITY, -PITCH_LIMIT, PITCH_LIMIT);
   };
 
   private onPointerUp = (e: PointerEvent): void => {
     if (e.pointerId !== this.pointerId) return;
+    const wasDragging = this.dragging;
+    const moved = this.dragMoved;
     this.dragging = false;
     this.pointerId = -1;
+    this.dragMoved = 0;
+    // The view turned — whatever the zoom anchor pointed at is gone. Drop
+    // the anchor so the next wheel event re-probes the NEW view direction
+    // (once, not per event — per-event probes caused the wheel glitching).
+    if (wasDragging && moved > 5) this.anchored = false;
   };
 
   private onWheel = (e: WheelEvent): void => {
     if (!this.active) return;
     e.preventDefault();
     const factor = e.deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
-    // Zoom state IS the distance to what's ahead — re-probe on EVERY event
-    // so each step is exactly 25% of the CURRENT distance. A baseline
-    // captured once at entry goes stale the moment the camera dollies or the
-    // view turns: steps then grow with the stale scalar (zoom-in accelerates
-    // into a dive, zoom-out rockets away) — the "glitching" wheel.
-    const baseline = this.probeDistance();
-    this.zoom = baseline;
-    const next = baseline * factor;
     const limits = this.getZoomLimits();
-    const inside = baseline >= limits.min && baseline <= limits.max;
+    // Re-anchor ONLY when the previous dolly has settled (and once on
+    // entry). Re-probing per event while the camera is still gliding
+    // restarts the easing from a moving baseline — the perceived zoom
+    // glitching. Between re-anchors each step is a plain multiplicative
+    // step on zoomTarget, so a burst of wheel events composes smoothly
+    // (1.25 × 1.25 × …) instead of fighting the animation.
+    if (!this.anchored) {
+      const baseline = this.probeDistance();
+      this.zoom = this.zoomTarget = baseline;
+      this.anchored = true;
+    }
+    const baseline = this.zoomTarget;
+    const next = baseline * factor;
     // Direction-aware limits: only the bound the step moves TOWARD may
     // clamp. Clamping the whole target range would dead-end zoom-IN at the
     // max limit (next > max → clamped back to max → zero dolly) and zoom-out
     // at the min. Outside the range (camera entered beyond a limit) nothing
     // clamps until it re-enters — free dolly back into range.
+    const inside = baseline >= limits.min && baseline <= limits.max;
     let target = next;
     if (inside) {
       target =
@@ -193,6 +232,17 @@ export class FreeCamera {
       // (toward it), a growing one moves back. translateZ is local, so the
       // dolly always follows the current view axis.
       this.camera.translateZ(delta);
+    } else if (
+      this.anchored &&
+      Math.abs(this.zoomTarget - this.anchorValue) >
+        DOLLY_SETTLE_FACTOR * this.anchorValue
+    ) {
+      // The dolly has settled but has travelled far from the anchor value.
+      // Refresh the anchor WITHOUT probing (the settled distance is the
+      // truth while nothing animates): long scroll bursts re-base here so
+      // the composed target can never drift far from reality.
+      this.anchorValue = this.zoomTarget;
+      this.zoom = this.zoomTarget;
     }
   };
 }

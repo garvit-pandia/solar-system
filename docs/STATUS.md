@@ -1,3 +1,37 @@
+# STATUS — Zoom glitch fix (detached free camera) + OrbitControls target alias (2026-09-09)
+
+State: boot-mode wheel-zoom glitching root-caused and fixed, verified live in
+headless Chrome (SwiftShader) + vision QA. typecheck ✓ · production build ✓.
+
+## Zoom glitch fix (src/setup/free-camera.ts)
+
+- **Root cause**: `onWheel` re-probed the raycast baseline on EVERY wheel
+  event and reset both `zoom` and `zoomTarget` to it. While the dolly ease
+  was still in flight the probe arrived stale — each burst event restarted
+  the easing from a moving baseline (stutter), and when the crosshair slid
+  off a body the probe anchor switched to the scene-origin fallback (jolt).
+- **Fix**: an `anchored` flag gates re-probing to settled states only —
+  controller (re)entry, dolly settle past 8× the anchor (`DOLLY_SETTLE_FACTOR`,
+  re-based without a probe in `update()`), and drag-look end (>5 px of drag
+  invalidates once via `dragMoved`). Between anchors, wheel steps compose
+  multiplicatively on `zoomTarget` (×1.25/÷1.25) so bursts glide instead of
+  fighting the animation. Direction-aware limits unchanged.
+- **Verified in-browser** (`window.__solar.freeCamera`): mid-animation wheel
+  events never touch `zoom` (dolly uninterrupted); 12 events compose exactly
+  (25 → 1.718 target, motion monotonic, settles at exactly 25 − 1.718);
+  8 px drag invalidates the anchor once and the next wheel re-probes; a
+  click does not. Screenshot `01-boot-roam.png` vision pass: scene + HUD
+  render clean, no artifacts.
+
+## OrbitControls target alias (src/script.ts)
+
+- `controls.target` was assigned the Sun mesh's `position` object itself, so
+  `controls.target.set(0,0,0)` in `changeFocus` mutated the Sun's real mesh
+  position. Now an owned `Vector3` set to (0,0,0); focused-mode sanity check
+  on Mars: target (0,0,0), Sun mesh still at origin, limits 0.408/50 ✓.
+
+---
+
 # STATUS — Rounds A/B/C/D/E complete + final pass (2026-09-04)
 
 State: rounds A, B, C, D and E of `docs/IMPROVEMENTS-REPORT.md` are

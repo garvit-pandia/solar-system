@@ -367,7 +367,9 @@ solarSystem["Sun"].mesh.getWorldPosition(focusAimPos);
 fakeCamera.lookAt(focusAimPos);
 camera.quaternion.copy(fakeCamera.quaternion);
 const controls = new OrbitControls(fakeCamera, canvas);
-controls.target = solarSystem["Sun"].mesh.position;
+// Own the target vector — do NOT alias a mesh's position (an alias makes
+// controls.target.set() below mutate the Sun's real position).
+controls.target.set(0, 0, 0);
 controls.enableDamping = true;
 controls.enablePan = false;
 controls.minDistance = solarSystem["Sun"].getMinDistance();
