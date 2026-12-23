@@ -17,6 +17,8 @@ const registerSettled = (): void => {
     "loader-percentage"
   ) as HTMLElement;
   percentageContainer.textContent = getProgress();
+  const bar = document.getElementById("loader-bar");
+  if (bar) bar.style.transform = `scaleX(${texturesDone / textureCount})`;
 
   if (texturesDone === textureCount) {
     onLoaded();

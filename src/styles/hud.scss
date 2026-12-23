@@ -1,273 +1,288 @@
 @use "./tokens.scss" as *;
 
-/* ============================================================
-   HUD chips — sim date (top-left) and planet hover tooltip
-   ============================================================ */
+/* Small things that open over the scene: date picker, hover names and
+   messages. */
 
-#sim-date {
-  position: fixed;
-  /* Clears the tool rail: rail offset + rail width + gutter. */
-  top: 1.2rem;
-  left: calc(0.75rem + var(--rail-w) + 0.75rem);
-  transition: left 0.22s ease;
-  z-index: 8;
-  font-family: $font;
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  color: $text-92;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
-  background: $panel-bg;
-  backdrop-filter: $panel-blur;
-  -webkit-backdrop-filter: $panel-blur;
-  border: $hairline;
-  border-radius: $radius-pill;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-  padding: 0.4rem 0.9rem;
-  /* Clickable — opens the date-travel popover. */
-  pointer-events: auto;
-  cursor: pointer;
-  user-select: none;
-}
-
-/* Date-travel popover — opens under the sim-date chip. */
 #date-popover {
   position: fixed;
-  top: 5.7rem;
-  left: calc(0.75rem + var(--rail-w) + 0.75rem);
-  transition: left 0.22s ease;
-  z-index: 9;
+  bottom: var(--base-h);
+  left: 0;
+  z-index: 22;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  width: max-content;
-  max-width: calc(100vw - 5.5rem);
-  padding: 0.85rem 0.95rem;
-  background: $panel-bg-strong;
-  backdrop-filter: $panel-blur;
-  -webkit-backdrop-filter: $panel-blur;
-  border: $hairline;
-  border-radius: $radius-panel;
-  box-shadow: $panel-shadow;
+  gap: 12px;
+  width: 288px;
+  max-width: 100vw;
+  padding: 16px;
+  background: $ink;
+  border-top: 1px solid $line;
+  border-right: 1px solid $line;
 
   &[hidden] {
     display: none;
   }
 
   .date-label {
-    font-size: 0.56rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: $text-45;
+    font-size: $size-m;
+    font-weight: 500;
   }
 
   input {
-    font-family: $font;
-    font-size: 0.72rem;
-    color: $text-92;
+    @extend %focus-ring;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: $radius;
+    background: $ink-raised;
+    color: $text;
     color-scheme: dark;
-    background: rgba(255, 255, 255, 0.06);
-    border: $hairline;
-    border-radius: $radius-input;
-    padding: 0.4rem 0.55rem;
-
-    &:focus-visible {
-      outline: 2px solid rgba($accent, 0.7);
-      outline-offset: 1px;
-    }
+    font-size: $size-m;
   }
 
   .date-actions {
     display: flex;
-    gap: 0.5rem;
+    gap: 8px;
   }
 
   .date-btn {
-    @extend %glass-btn;
-    padding: 0.38rem 0.9rem;
-    font-size: 0.6rem;
+    @extend %btn;
+    flex: 1;
 
     &.primary {
-      background: $accent;
-      border-color: transparent;
-      color: #0f0f1e;
-      font-weight: 800;
-
-      &:hover {
-        background: #ffd97a;
-        border-color: transparent;
-      }
+      @extend %btn-primary;
+      flex: 1;
     }
   }
 
   .date-note {
-    font-size: 0.55rem;
-    letter-spacing: 0.04em;
-    color: $text-45;
+    font-size: $size-s;
+    line-height: 1.45;
+    color: $text-faint;
   }
 }
 
-/* Live telemetry strip — sits under the sim-date chip, same glass idiom.
-   Values update on the 500 ms throttle; hidden on phones (clutter). */
-#telemetry {
-  position: fixed;
-  top: 3.3rem;
-  left: calc(0.75rem + var(--rail-w) + 0.75rem);
-  max-width: calc(100vw - (0.75rem + var(--rail-w) + 0.75rem) - 1rem);
-  transition: left 0.22s ease;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-family: $font;
-  font-size: 0.62rem;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: $text-92;
-  background: $panel-bg;
-  backdrop-filter: $panel-blur;
-  -webkit-backdrop-filter: $panel-blur;
-  border: $hairline;
-  border-radius: $radius-pill;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-  padding: 0.34rem 0.85rem;
-  pointer-events: none;
-  user-select: none;
-
-  .tel-item {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.35rem;
-  }
-
-  .tel-label {
-    font-size: 0.53rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: $text-45;
-  }
-
-  .tel-value {
-    font-weight: 500;
-    color: $text-92;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .tel-sep {
-    width: 1px;
-    height: 0.7rem;
-    background: rgba(255, 255, 255, 0.14);
-  }
-}
-
-@media (max-width: 620px) {
-  #telemetry {
-    display: none;
-  }
-}
-
+/* Name of the body under the pointer. */
 #planet-tooltip {
+  @extend %popup;
   position: fixed;
-  z-index: 12;
-  font-family: $font;
-  font-size: 0.68rem;
+  z-index: 19;
+  display: none;
+  padding: 6px 10px;
+  font-size: $size-m;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: $text-92;
-  background: $panel-bg-strong;
-  backdrop-filter: $panel-blur;
-  -webkit-backdrop-filter: $panel-blur;
-  border: $hairline;
-  border-radius: $radius-input;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-  padding: 0.32rem 0.7rem;
-  display: none;
-  pointer-events: none;
-  transform: translate(10px, -50%);
+  line-height: 1;
   white-space: nowrap;
+  pointer-events: none;
+  transform: translate(14px, -50%);
 }
 
-/* Quiz overlay — display toggling lives here; visual styling lives in quiz.scss */
-#quiz-card {
-  display: none;
-
-  &.visible {
-    display: block;
-  }
-}
-
-/* Observatory event toast — alignment / conjunction / eclipse notices. */
+/* Alignment, conjunction and eclipse messages. */
 #event-toast {
+  @extend %popup;
   position: fixed;
+  bottom: calc(var(--base-h) + 16px);
   left: 50%;
-  bottom: 4.6rem;
-  z-index: 55;
-  transform: translateX(-50%);
+  z-index: 24;
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  max-width: min(560px, calc(100vw - 6rem));
-  padding: 0.6rem 0.8rem 0.6rem 1.1rem;
-  background: $panel-bg-strong;
-  backdrop-filter: $panel-blur;
-  -webkit-backdrop-filter: $panel-blur;
-  border: 1px solid $accent-border;
-  border-radius: $radius-panel;
-  box-shadow: $panel-shadow, $accent-glow;
+  gap: 8px;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 12px 8px 12px 16px;
+  transform: translateX(-50%);
 
   &[hidden] {
     display: none;
   }
 
   .event-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
     min-width: 0;
+    margin-right: 12px;
 
     b {
-      font-family: $font;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: $accent-text;
-      white-space: nowrap;
+      display: block;
+      font-size: 1rem;
+      font-weight: 600;
     }
 
     span {
-      font-family: $font;
-      font-size: 0.62rem;
-      font-weight: 200;
-      letter-spacing: 0.04em;
-      color: $text-72;
-      line-height: 1.45;
+      display: block;
+      margin-top: 3px;
+      font-size: $size-m;
+      line-height: 1.4;
+      color: $text-soft;
     }
   }
 
   .event-btn {
-    @extend %glass-btn;
+    @extend %btn-primary;
     flex: none;
-    padding: 0.38rem 0.85rem;
-    font-size: 0.6rem;
+  }
+}
 
-    &.ghost {
-      width: 30px;
-      height: 30px;
-      padding: 0;
-      justify-content: center;
-      border: none;
-      background: transparent;
-      color: $text-45;
+/* Short feedback, such as "Screenshot saved". */
+#app-toast {
+  @extend %popup;
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 60;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 11px 16px;
+  font-size: $size-m;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -8px);
+  transition:
+    opacity 0.2s,
+    transform 0.25s $ease;
 
-      &:hover {
-        color: $text-92;
-        background: rgba(255, 255, 255, 0.08);
-        transform: none;
-      }
+  &.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Keys for Free Roam. */
+#fps-hint {
+  @extend %popup;
+  position: fixed;
+  bottom: calc(var(--base-h) + 16px);
+  left: 50%;
+  z-index: 9;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 2 * var(--rail-w) - 24px);
+  padding: 12px 18px;
+  font-size: $size-s;
+  color: $text-soft;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+  transform: translateX(-50%);
+
+  .fps-title {
+    font-size: $size-m;
+    font-weight: 600;
+    color: $text;
+  }
+
+  #fps-speed-value {
+    margin-left: 6px;
+    font-weight: 500;
+    color: $text-soft;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fps-keys {
+    line-height: 1.9;
+
+    kbd {
+      margin-left: 2px;
+    }
+
+    kbd:not(:first-child) {
+      margin-left: 12px;
+    }
+
+    kbd + kbd {
+      margin-left: 2px !important;
+    }
+  }
+
+  .fps-exit::after {
+    content: "Click the view to capture the pointer. Esc leaves, and the camera stays where it is.";
+  }
+}
+
+body.fps-locked #fps-hint .fps-exit::after {
+  content: "The pointer is captured. Press Esc to release it.";
+}
+
+body.fps-active {
+  #fps-hint {
+    display: flex;
+  }
+
+  #planet-tooltip {
+    display: none !important;
+  }
+
+  /* The view follows the mouse here, so the cursor only shows over the tools. */
+  canvas.webgl {
+    cursor: none;
+  }
+}
+
+/* Free Roam on touch screens: a thumb stick, a Done button and nothing else. */
+#btn-fly-done {
+  @extend %btn;
+}
+
+#fly-stick,
+#btn-fly-done {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  body.fps-active {
+    .toolbar,
+    .strip,
+    .lil-gui.lil-root,
+    #info-panel,
+    #date-popover,
+    #event-toast,
+    #quiz-card,
+    #fps-hint {
+      display: none !important;
+    }
+
+    #app-toast {
+      top: calc(72px + env(safe-area-inset-top));
+    }
+
+    #fly-stick {
+      position: fixed;
+      bottom: calc(28px + env(safe-area-inset-bottom));
+      left: calc(24px + env(safe-area-inset-left));
+      z-index: 21;
+      display: grid;
+      place-items: center;
+      width: 132px;
+      height: 132px;
+      border: 2px solid rgba($text, 0.4);
+      border-radius: 50%;
+      background: rgba($ink, 0.45);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #fly-stick-knob {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: $text;
+      pointer-events: none;
+    }
+
+    #btn-fly-done {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top));
+      right: calc(12px + env(safe-area-inset-right));
+      z-index: 21;
+      display: inline-flex;
+      min-height: 44px;
+      padding: 0 20px;
     }
   }
 }

@@ -48,15 +48,11 @@ export const onLoaded = () => {
   const loadText = document.getElementById("loader-text") as HTMLDivElement;
   loadText.textContent = "Enter the system";
 
-  const loadIcon = document.getElementById("loader-circle") as HTMLDivElement;
-  const svg = loadIcon.children[0] as HTMLElement;
-  svg.style.animation = "none";
-
   const loadContainer = document.getElementById("loading") as HTMLDivElement;
-  loadContainer.style.cursor = "pointer";
+  loadContainer.classList.add("ready");
 
-  // Guard against re-entry: animation.onfinish and a second click could
-  // otherwise fire "loading-dismissed" twice and double-dispatch the event.
+  // Guard against re-entry: a second click or key press could otherwise
+  // fire "loading-dismissed" twice and double-dispatch the event.
   let dismissed = false;
   loaded = true;
   const dismiss = () => {
@@ -64,18 +60,15 @@ export const onLoaded = () => {
     dismissed = true;
     loadContainer.style.pointerEvents = "none";
     window.dispatchEvent(new CustomEvent("loading-dismissed"));
-    const animation = loadContainer.animate(
-      { opacity: [1, 0], transform: ["scale(1)", "scale(0.75)"] },
-      {
-        duration: 750,
-        easing: "ease",
-        fill: "forwards",
-      }
+    loadContainer.animate(
+      { opacity: [1, 0] },
+      { duration: 500, easing: "ease", fill: "forwards" }
     );
-
-    animation.onfinish = () => {
+    // A timer, not the end of the animation: on a slow graphics card the
+    // animation can wait seconds for its first frame.
+    window.setTimeout(() => {
       loadContainer.style.display = "none";
-    };
+    }, 500);
   };
   loadContainer.addEventListener("click", dismiss, { once: true });
   loadContainer.addEventListener("keydown", (e: KeyboardEvent) => {

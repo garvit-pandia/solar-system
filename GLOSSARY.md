@@ -32,6 +32,10 @@ _Avoid_: Occultation, transit
 The camera state where the view orbits one chosen body.
 _Avoid_: Orbit mode, locked mode
 
+**Solar System view**:
+The opening view, with the Sun in focus from far enough away to see the planets.
+_Avoid_: Overview, home view, whole system
+
 **Free Roam**:
 The camera state where the visitor flies through space, with no body chosen.
 _Avoid_: FPS mode, fly mode

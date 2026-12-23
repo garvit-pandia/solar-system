@@ -74,6 +74,7 @@ interface PathEntry {
   /** The body mesh the path is centred on. */
   parent: THREE.Object3D;
   isMoon: boolean;
+  isDwarf: boolean;
   /** Cached parent world scale — refreshed on true-scale toggles. */
   parentScale: number;
   /** Last opacity written to the material. */
@@ -88,6 +89,9 @@ export interface PathFaderOptions {
 }
 
 export class PathFader {
+  /** The whole system is in view, so show every orbit, with the dwarf planets fainter. */
+  overview = false;
+
   private entries: PathEntry[] = [];
   private focusPath: THREE.Line | null = null;
   private config: FadeConfig = VIEW_CONFIG;
@@ -115,6 +119,7 @@ export class PathFader {
         orbitsName: object.orbits,
         parent: options.solarSystem[object.orbits].mesh,
         isMoon: object.orbits !== "Sun",
+        isDwarf: object.mesh.userData.body.category === "Dwarf planet",
         parentScale: 1,
         opacity: -1,
       });
@@ -180,8 +185,9 @@ export class PathFader {
       if (!entry.path.visible) continue;
 
       const rank = this.ranks[i];
-      const rankFade =
+      let rankFade =
         rank < RANK_FADES.length ? RANK_FADES[rank] : cfg.rankFloor;
+      if (this.overview && !entry.isMoon) rankFade = entry.isDwarf ? 0.2 : 0.8;
 
       const dist = Math.sqrt(this.distSq[i]);
       const near = (entry.isMoon ? cfg.nearMoon : cfg.nearPlanet) * entry.parentScale;

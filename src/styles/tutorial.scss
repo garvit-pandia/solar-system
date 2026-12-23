@@ -1,146 +1,93 @@
 @use "./tokens.scss" as *;
 
-/* ============================================================
-   Welcome card + spotlight tour
-   ============================================================ */
+/* Welcome card, guided tour, first-visit hint and tooltips. */
 
 #welcome-card {
-  display: none;
+  @extend %popup;
   position: fixed;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%) scale(0.95);
-  z-index: 12;
-  width: min(420px, 90vw);
-  padding: 1.9rem 1.7rem 1.6rem;
-  @extend %glass-panel;
-  background: $panel-bg-strong;
-  color: white;
-  font-family: $font;
-  text-align: center;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease, transform 0.3s ease;
-
-  &.visible,
-  &.force-show {
-    display: block;
-  }
+  z-index: 26;
+  display: none;
+  width: min(420px, calc(100vw - 24px));
+  padding: 22px 24px 24px;
+  transform: translate(-50%, -50%);
 
   &.visible {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-    pointer-events: auto;
-  }
-
-  &::before {
-    content: "";
     display: block;
-    width: 44px;
-    height: 3px;
-    margin: 0 auto 1rem;
-    border-radius: 2px;
-    background: $accent;
   }
 
   h2 {
-    font-size: 1.05rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    padding-right: 60px;
+    font-size: $size-l;
+    font-weight: 600;
   }
 
   p {
-    margin-top: 0.75rem;
-    font-size: 0.78rem;
-    font-weight: 200;
-    line-height: 1.6;
-    color: $text-72;
+    margin-top: 10px;
+    font-size: $size-m;
+    line-height: 1.5;
+    color: $text-soft;
   }
 
   .skip {
+    @extend %btn;
     position: absolute;
-    top: 0.7rem;
-    right: 0.8rem;
-    background: none;
-    border: none;
-    color: $text-55;
-    font-family: inherit;
-    font-size: 0.68rem;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    transition: color 0.15s ease;
-
-    &:hover {
-      color: white;
-    }
+    top: 14px;
+    right: 14px;
+    background: transparent;
+    color: $text-soft;
   }
 
   .welcome-actions {
-    margin-top: 1.4rem;
     display: flex;
-    justify-content: center;
-    gap: 0.7rem;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
 
     #btn-guide {
-      @extend %primary-btn;
-      font-size: 0.75rem;
+      @extend %btn-primary;
     }
 
     #btn-guide2 {
-      @extend %glass-btn;
-      font-size: 0.75rem;
+      @extend %btn;
     }
   }
 }
 
-/* Coach mark — ambient first-run chip, bottom-centre above the caption. */
+/* First visit: one short hint at the top. */
 .coach-mark {
+  @extend %popup;
   position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
   left: 50%;
-  bottom: 5.5rem;
-  transform: translateX(-50%);
-  z-index: 60;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: calc(100vw - 8rem);
-  padding: 0.5rem 1.1rem;
-  background: $panel-bg-strong;
-  backdrop-filter: $panel-blur;
-  -webkit-backdrop-filter: $panel-blur;
-  border: $hairline;
-  border-radius: $radius-pill;
-  box-shadow: $panel-shadow;
-  font-family: $font;
-  font-size: 0.62rem;
+  z-index: 18;
+  padding: 11px 16px;
+  font-size: $size-m;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  line-height: 1;
   white-space: nowrap;
-  color: $text-72;
-  opacity: 1;
   cursor: pointer;
-  animation: coach-in 0.3s ease;
+  transform: translateX(-50%);
 }
 
-/* The help panel covers the scene, so the chip would only sit on its text. */
 body:has(#help-panel.visible) .coach-mark {
   display: none;
 }
 
-/* Spotlight tour */
+/* Guided tour: everything but the part being explained is dimmed. */
 #spotlight {
   position: fixed;
   inset: 0;
-  z-index: 11;
-  background: rgba(0, 0, 0, 0.55);
-  pointer-events: none;
+  z-index: 30;
+  overflow: hidden;
+  visibility: hidden;
   opacity: 0;
-  transition: opacity 0.25s ease;
+  pointer-events: none;
+  transition: opacity 0.2s;
 
   &.visible {
+    visibility: visible;
     opacity: 1;
 
     #spotlight-controls {
@@ -151,121 +98,92 @@ body:has(#help-panel.visible) .coach-mark {
   #spotlight-highlight {
     position: absolute;
     display: none;
-    border: 2px solid $accent;
-    border-radius: $radius-btn;
-    box-shadow: 0 0 24px rgba(255, 200, 80, 0.45);
-    transition: left 0.25s ease, top 0.25s ease, width 0.25s ease,
-      height 0.25s ease;
+    border: 2px solid $text;
+    border-radius: $radius;
+    box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.6);
+    transition:
+      left 0.25s $ease,
+      top 0.25s $ease,
+      width 0.25s $ease,
+      height 0.25s $ease;
+  }
+
+  /* The text and its buttons read as one card. */
+  #spotlight-tooltip,
+  #spotlight-controls {
+    position: absolute;
+    left: 50%;
+    width: min(400px, calc(100vw - 24px));
+    background: $ink;
+    transform: translateX(-50%);
   }
 
   #spotlight-tooltip {
-    position: absolute;
-    bottom: 6rem;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(360px, 85vw);
-    padding: 1rem 1.2rem;
-    @extend %glass-panel;
-    background: $panel-bg-solid;
-    color: white;
-    font-family: $font;
-    text-align: center;
+    bottom: calc(var(--base-h) + 24px + 60px);
+    padding: 20px 20px 8px;
+    border-radius: $radius $radius 0 0;
 
     h3 {
-      font-size: 0.82rem;
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: $accent-text;
+      font-size: $size-l;
+      font-weight: 600;
     }
 
     p {
-      margin-top: 0.45rem;
-      font-size: 0.72rem;
-      font-weight: 200;
-      line-height: 1.55;
-      color: $text-72;
+      margin-top: 6px;
+      font-size: $size-m;
+      line-height: 1.5;
+      color: $text-soft;
     }
   }
 
   #spotlight-controls {
-    position: absolute;
-    bottom: 2.5rem;
-    left: 50%;
-    transform: translateX(-50%);
+    bottom: calc(var(--base-h) + 24px);
     display: flex;
-    gap: 1rem;
     align-items: center;
-    font-family: $font;
-    pointer-events: none;
+    gap: 8px;
+    height: 61px;
+    padding: 0 20px 8px;
+    border-radius: 0 0 $radius $radius;
 
     button {
-      @extend %glass-btn;
-      font-size: 0.7rem;
-      padding: 0.45rem 1.1rem;
+      @extend %btn;
     }
 
     #btn-next-step {
-      @extend %primary-btn;
-      font-size: 0.7rem;
-      padding: 0.45rem 1.1rem;
+      @extend %btn-primary;
     }
 
     #spotlight-counter {
-      color: $text-60;
-      font-size: 0.68rem;
-      letter-spacing: 0.08em;
+      flex: 1;
+      text-align: center;
+      font-size: $size-s;
+      color: $text-faint;
+      font-variant-numeric: tabular-nums;
     }
   }
 }
 
-/* Hover tooltip (data-tooltip) */
+/* Names of controls on hover (data-tooltip). */
 #tooltip {
+  @extend %popup;
   position: fixed;
+  z-index: 40;
   display: none;
-  padding: 0.35rem 0.7rem;
-  @extend %glass-panel;
-  background: $panel-bg-strong;
-  border-radius: $radius-input;
-  color: white;
-  font-family: $font;
-  font-size: 0.62rem;
-  font-weight: 200;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding: 8px 10px;
+  background: $ink-hover;
+  font-size: $size-s;
+  font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
   pointer-events: none;
   transform: translate(-50%, -100%);
-  z-index: 40;
 
-  /* Variant for tool-rail buttons: opened to the RIGHT of the control,
-     vertically centred (an above/below tooltip would clip or cover the
-     rest of the rail). */
   &.tooltip-right {
     transform: translate(0, -50%);
   }
-}
 
-/* Hover name chip — above the rail (20), below the help scrim (25).
-   Scoped to body for specificity: hud.scss (later in the cascade) sets
-   the base z-index. */
-body #planet-tooltip {
-  z-index: 22;
-}
-
-/* While flying, the fps-hint owns bottom-centre — dock the coach above it. */
-body.fps-active .coach-mark {
-  bottom: 7rem;
-}
-
-@keyframes coach-in {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
+  /* Opened by a control at the left edge of the window. */
+  &.tooltip-start {
+    transform: translate(0, -100%);
   }
 }

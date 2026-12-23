@@ -145,7 +145,7 @@ export class Quiz {
 
     if (body === null) {
       this.feedbackEl.textContent =
-        "Pick an option below, or click a planet in the 3D scene!";
+        "Pick an option, or click a planet in the scene.";
       this.feedbackEl.classList.remove("correct", "wrong");
       this.feedbackEl.classList.add("hint");
       return;
@@ -154,7 +154,7 @@ export class Quiz {
     const current = this.questions[this.index];
     if (current && !current.options.includes(body.name)) {
       this.feedbackEl.textContent =
-        "Pick an option below, or click a planet in the 3D scene!";
+        "Pick an option, or click a planet in the scene.";
       this.feedbackEl.classList.remove("correct", "wrong");
       this.feedbackEl.classList.add("hint");
       return;
@@ -188,7 +188,7 @@ export class Quiz {
       this.feedbackEl.classList.add("correct");
       this.scoreEl.textContent = `Score ${this.score}`;
     } else {
-      this.feedbackEl.textContent = `Not quite — it was ${current.answer}`;
+      this.feedbackEl.textContent = `Not quite. It was ${current.answer}.`;
       this.feedbackEl.classList.remove("correct", "hint");
       this.feedbackEl.classList.add("wrong");
     }
@@ -210,7 +210,7 @@ export class Quiz {
     const current = this.questions[this.index];
     if (!current) return;
 
-    this.questionEl.textContent = `Q: ${current.question}`;
+    this.questionEl.textContent = current.question;
 
     const options = shuffle(current.options);
 

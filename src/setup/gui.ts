@@ -30,7 +30,7 @@ export const options = {
   // Fading comet-tail trails behind planets & dwarfs (trail.ts)
   showTrails: true,
   // 88 IAU constellation figures over the real star sky (starfield.ts)
-  showConstellations: true,
+  showConstellations: false,
 };
 
 /** Signed simulation rate: the speed slider's value, negative in reverse. */
@@ -101,14 +101,33 @@ export const createGUI = (
   kuiperBelt: InstancedBelt | null,
   onTrueScale: (value: boolean) => void
 ) => {
-  const gui = new GUI();
+  // Touch sizes come from gui.scss. The library types this flag as a number.
+  const gui = new GUI({ touchStyles: 0 });
+  gui.title("Settings");
+  gui.$title.tabIndex = -1; // a heading, closed by the button beside it
 
-  gui.title("Simulation Controls");
+  const time = gui.addFolder("Time");
+  time.add(options, "clock").name("Run").listen();
+  time.add(options, "reverse").name("Reverse Time");
+  time
+    .add(options, "speedPreset", Object.keys(SPEED_PRESETS))
+    .name("Speed Preset")
+    .onChange((preset: string) => {
+      options.speed = SPEED_PRESETS[preset] ?? 0.125;
+      speedController.updateDisplay();
+    });
+  const speedController = time
+    .add(options, "speed", 0.05, 200, 0.05)
+    .name("Speed");
 
-  // Note: ambient has BOTH a fine-grained slider here AND a quick day/night
-  // toggle in the toolbar. They share one value (options.ambient); the
-  // slider is the fine control, the button is the preset.
-  gui
+  const view = gui.addFolder("View");
+  view
+    .add(options, "trueScale")
+    .name("True Scale")
+    .listen()
+    .onChange((value: boolean) => onTrueScale(value));
+  // The toolbar button switches this same value between day and night.
+  view
     .add(options, "ambient", 0, 1, 0.01)
     .name("Ambient Intensity")
     .onChange((value: number) => {
@@ -117,8 +136,8 @@ export const createGUI = (
       syncToolbar();
     });
 
-  // Toggle moons
-  gui
+  const show = gui.addFolder("Show");
+  show
     .add(options, "showMoons")
     .name("Show Moons")
     .onChange((value: boolean) => {
@@ -136,56 +155,18 @@ export const createGUI = (
         solarSystem[options.focus].labels.showPOI();
       }
     });
-
-  // Pause the simulation
-  gui
-    .add(options, "clock")
-    .name("Run")
-    .listen();
-
-  // Time presets
-  gui
-    .add(options, "speedPreset", Object.keys(SPEED_PRESETS))
-    .name("Speed Preset")
-    .onChange((preset: string) => {
-      options.speed = SPEED_PRESETS[preset] ?? 0.125;
-      speedController?.updateDisplay();
-    });
-
-  // Reverse time
-  gui
-    .add(options, "reverse")
-    .name("Reverse Time");
-
-  // Fine-grained simulation speed
-  const speedController = gui.add(options, "speed", 0.05, 200, 0.05).name("Speed");
-
-  // Fading motion trails behind the planets & dwarf planets
-  gui.add(options, "showTrails").name("Motion Trails");
-
-  // Constellation figures (real star sky)
-  gui.add(options, "showConstellations").name("Constellations");
-
-  // True scale mode
-  gui
-    .add(options, "trueScale")
-    .name("True Scale")
-    .listen()
-    .onChange((value: boolean) => onTrueScale(value));
-
-  // Asteroid belt
+  show.add(options, "showTrails").name("Motion Trails");
+  show.add(options, "showConstellations").name("Constellations");
   if (belt) {
-    gui
+    show
       .add(options, "showBelt")
       .name("Asteroid Belt")
       .onChange((value: boolean) => {
         belt.mesh.visible = value;
       });
   }
-
-  // Kuiper belt
   if (kuiperBelt) {
-    gui
+    show
       .add(options, "showKuiper")
       .name("Kuiper Belt")
       .onChange((value: boolean) => {
@@ -193,7 +174,26 @@ export const createGUI = (
       });
   }
 
-  gui.hide();
+  const settingsButton = document.getElementById("btn-settings");
+  const showSettings = (open: boolean): void => {
+    gui.show(open);
+    settingsButton?.classList.toggle("is-active", open);
+    settingsButton?.setAttribute("aria-expanded", String(open));
+  };
+  showSettings(false);
+
+  const closeButton = document
+    .getElementById("btn-info-close")
+    ?.cloneNode(true) as HTMLElement | undefined;
+  if (closeButton) {
+    closeButton.id = "btn-settings-close";
+    closeButton.setAttribute("aria-label", "Close settings");
+    closeButton.addEventListener("click", () => {
+      showSettings(false);
+      settingsButton?.focus();
+    });
+    gui.domElement.appendChild(closeButton);
+  }
 
   // --- Toolbar wiring -------------------------------------------------
 
@@ -239,9 +239,7 @@ export const createGUI = (
   });
 
   // Toggle GUI panel
-  document.getElementById("btn-settings")?.addEventListener("click", () => {
-    gui.show(gui._hidden);
-  });
+  settingsButton?.addEventListener("click", () => showSettings(gui._hidden));
 
   // Tool rail expand/collapse — collapsed shows icons only (tooltips carry
   // the names), expanded shows icon + name rows. State persists.
@@ -254,9 +252,9 @@ export const createGUI = (
     document.body.classList.toggle("rail-expanded", expanded);
     if (railToggle) {
       railToggle.setAttribute("aria-expanded", String(expanded));
-      railToggle.setAttribute("aria-label", expanded ? "Hide tool names" : "Show tool names");
+      railToggle.setAttribute("aria-label", expanded ? "Collapse menu" : "Expand menu");
       const label = railToggle.querySelector(".tool-label");
-      if (label) label.textContent = expanded ? "Hide Names" : "Show Names";
+      if (label) label.textContent = expanded ? "Collapse menu" : "Expand menu";
     }
     try {
       localStorage.setItem(RAIL_KEY, String(expanded));

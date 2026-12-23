@@ -1,49 +1,57 @@
 @use "./tokens.scss" as *;
 
-/* ============================================================
-   POI labels — glass chips with icon + name, no collisions
-   (collision offsets live on .label-inner, applied by label.ts)
-   ============================================================ */
+/* Place names on a body. label.ts moves .label-inner to stop overlaps. */
 
 .label {
-  color: white;
-  font-family: $font;
-  font-weight: 200;
-  font-size: 0.66rem;
-  letter-spacing: 0.05em;
-  width: 90px;
-  text-align: center;
-  pointer-events: none;
-  user-select: none;
   display: flex;
   justify-content: center;
   align-items: center;
+  width: 90px;
+  font: 500 #{$size-s} / 1 $font;
+  color: $text;
+  pointer-events: none;
+  user-select: none;
 
   .label-inner {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 0.22rem 0.55rem;
-    background: rgba(10, 12, 26, 0.72);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 6px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    gap: 6px;
+    padding: 5px 8px;
+    background: $ink;
+    border-radius: 3px;
     white-space: nowrap;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
     transition: transform 0.12s ease-out;
 
     img {
-      width: 13px;
-      height: 13px;
+      width: 12px;
+      height: 12px;
       flex: none;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
     }
+  }
+}
 
-    p {
-      margin: 0;
-      text-transform: uppercase;
+/* Names beside the planets and moons (body-names.ts). */
+#body-names {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+
+  span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font: 500 #{$size-s} / 18px $font;
+    color: $text;
+    white-space: nowrap;
+    text-shadow: 0 1px 3px #000;
+    opacity: 0;
+    transition: opacity 0.2s;
+
+    &.shown {
+      opacity: 1;
     }
   }
 }
