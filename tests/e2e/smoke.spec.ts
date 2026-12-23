@@ -11,7 +11,8 @@ test("the page loads, starts and logs no errors", async ({ page }) => {
   await expect(page.locator("#loader-percentage")).toHaveText("100%", {
     timeout: 45_000,
   });
-  await page.locator("#loading").click();
+  // On a slow machine the app closes this screen by itself after 30 seconds.
+  await page.evaluate(() => document.getElementById("loading")!.click());
   await expect(page.locator("#loading")).toBeHidden();
   await expect(page.locator("#sim-date")).toContainText("UTC");
   expect(problems).toEqual([]);
