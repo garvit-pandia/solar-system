@@ -12,9 +12,14 @@ Built and maintained by [Garvit](https://github.com/garvit-pandia).
 ## Features
 
 - **Real Keplerian orbits** — JPL approximate elements (J2000 + rates) for
-  the 8 planets + Pluto, solved per-frame; verified against JPL Horizons
+  the 8 planets + Pluto, and fitted elements for Ceres, Eris, Makemake and
+  Haumea; tests check them against JPL Horizons
 - **Orbits & moons** — the eight planets plus the Moon, Ganymede, Titan,
-  Callisto, Io, Europa and Triton, all in motion
+  Callisto, Io, Europa and Triton. The Moon and Jupiter's four large moons
+  follow their real orbits. Titan and Triton use simple circles, and their
+  cards say so
+- **Real poles and spin** — the planets, the Sun and the Moon turn at their
+  measured rate and face the right way for the date on the clock
 - **Dwarf planets & the Kuiper belt** — Pluto (with Charon), Ceres, Eris,
   Makemake and Haumea, plus the icy 30–50 AU Kuiper belt (optional, like
   the main belt)
@@ -24,8 +29,9 @@ Built and maintained by [Garvit](https://github.com/garvit-pandia).
 - **Real star sky** — ~8,900 HYG catalogue stars (magnitude ≤ 6.5,
   temperature-tinted, twinkling) with all 88 IAU constellation figures over
   a galactic-aligned Milky Way band
-- **Observatory event scanner** — predicts alignments, conjunctions and
-  eclipses, with fly-there toasts
+- **Sky events** — a message appears when the clock passes a real alignment,
+  conjunction or eclipse, with a button to fly there. The Moon's shadow falls
+  on the right part of Earth
 - **True-scale mode** — real sizes and real distances (1 unit = Earth's
   radius); the Sun becomes 109× Earth and space gets properly vast
 - **Free-roam FPS flight** — pointer-lock mouse look, WASD movement, boost,
@@ -229,9 +235,13 @@ lint, tests and build ([`.github/workflows/ci.yaml`](.github/workflows/ci.yaml))
   sheets (mean radii, semi-major axes)
 - **Orbital elements** — JPL "Approximate Positions of the Major Planets"
   (J2000 elements + per-century rates)
-- **Star catalogue** — HYG Database v3 (astronexus/HYG-Database); see
+- **Moon positions, poles and eclipses** — Astronomy Engine
+  (cosinekitty/astronomy, MIT)
+- **Star catalogue** — HYG Database v3 (astronexus/HYG-Database, CC BY-SA 2.5).
+  `stars.json` is a reduced version of it under the same licence; see
   `scripts/build-stars.mjs` for the pinned source commit
-- **Constellation figures** — d3-celestial (ofrohn/d3-celestial, MIT)
+- **Constellation figures** — d3-celestial (ofrohn/d3-celestial,
+  BSD-3-Clause; notice in `static/data/LICENSE-d3-celestial.txt`)
 - **The Sun, Jupiter, Saturn, Uranus, and Neptune textures** -
   [https://www.solarsystemscope.com/textures/](https://www.solarsystemscope.com/textures/)
 - **Terrestrial Planets textures** - [https://planetpixelemporium.com/planets.html](https://planetpixelemporium.com/planets.html)
@@ -239,8 +249,7 @@ lint, tests and build ([`.github/workflows/ci.yaml`](.github/workflows/ci.yaml))
   domain, via Wikimedia Commons)
 - **Ceres, Eris, Makemake & Haumea textures** —
   [https://www.solarsystemscope.com/textures/](https://www.solarsystemscope.com/textures/)
-  (CC BY 4.0; reconstructed maps — no full-resolution surface imaging
-  exists for these worlds yet)
+  (CC BY 4.0; the site lists these maps as fictional, and the cards say so)
 - **Ganymede texture** - [https://www.deviantart.com/askaniy/art/Ganymede-Texture-Map-11K-808732114](https://www.deviantart.com/askaniy/art/Ganymede-Texture-Map-11K-808732114)
 - **Titan texture** - [https://planet-texture-maps.fandom.com/wiki/Titan](https://planet-texture-maps.fandom.com/wiki/Titan)
 - **Callisto texture** - [http://bjj.mmedia.is/data/callisto/](http://bjj.mmedia.is/data/callisto/)

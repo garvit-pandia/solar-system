@@ -140,7 +140,8 @@ export const createGUI = (
   // Pause the simulation
   gui
     .add(options, "clock")
-    .name("Run");
+    .name("Run")
+    .listen();
 
   // Time presets
   gui

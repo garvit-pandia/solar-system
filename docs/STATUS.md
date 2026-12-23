@@ -1,3 +1,32 @@
+# STATUS — Correct astronomy (2026-12-23)
+
+State: everything on screen follows real data, or its card says that it does
+not. Typecheck, lint, 48 unit tests, 18 browser tests and the build pass.
+
+- **Star sky**: stars and constellations now sit in the same frame as the
+  planets. They were rotated by the tilt of Earth's axis before.
+- **Poles and spin**: the Sun, the planets, Pluto and the Moon use measured
+  poles, rates and prime meridians (`src/setup/axes.ts`).
+- **Moons**: the Moon and Jupiter's four large moons follow real orbits
+  (`src/setup/moons.ts`). Charon's circle is within 0.1 degrees of JPL Horizons
+  and Titan's within 3.4. Triton's can be 23 degrees off. The cards of Titan and
+  Triton say "Position approximate".
+- **Dwarf planets**: Ceres, Eris, Makemake and Haumea use elements fitted to
+  JPL Horizons, 1800 to 2050. Largest error: 0.56 degrees, for Ceres.
+- **Eclipses**: the shadow on Earth and the red Moon appear only during real
+  eclipses, in the right place (`src/setup/eclipse-shadow.ts`).
+- **Sky events**: new rules and real dates (`src/setup/sky-events.ts`). An event
+  can be announced again after it ends.
+- **Surface maps**: the compressed maps were drawn upside down, Earth's
+  included. They are the right way up now, and each map's own centre longitude
+  is taken into account (`mapCentre` in `planets.json`).
+- **Place labels**: they use real latitude and longitude, and fade when the
+  place turns away from the camera.
+- **Clock**: it stops at the ends of 1800 to 2050, where positions stop being
+  accurate.
+
+---
+
 # STATUS — Zoom glitch fix (detached free camera) + OrbitControls target alias (2026-09-09)
 
 State: boot-mode wheel-zoom glitching root-caused and fixed, verified live in

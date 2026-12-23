@@ -1,4 +1,9 @@
-import { simDateMsFromElapsed, elapsedFromSimDateMs } from "./ephemeris";
+import {
+  simDateMsFromElapsed,
+  elapsedFromSimDateMs,
+  MIN_YEAR,
+  MAX_YEAR,
+} from "./ephemeris";
 import { showToast } from "./cinematic";
 
 interface TimeTravelOptions {
@@ -7,10 +12,6 @@ interface TimeTravelOptions {
   /** Write the sim clock (also clears motion trails — the timeline jumped). */
   setElapsed: (elapsed: number) => void;
 }
-
-/** The JPL element table's validated interval (approx_pos.html, Table 1). */
-const MIN_YEAR = 1800;
-const MAX_YEAR = 2050;
 
 const pad = (n: number): string => String(n).padStart(2, "0");
 

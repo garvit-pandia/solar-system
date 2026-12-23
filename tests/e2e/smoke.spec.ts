@@ -11,8 +11,20 @@ test("the page loads, starts and logs no errors", async ({ page }) => {
   await expect(page.locator("#loader-percentage")).toHaveText("100%", {
     timeout: 45_000,
   });
-  await page.locator("#loading").click();
+  // On a slow machine the app closes this screen by itself after 30 seconds.
+  await page.evaluate(() => document.getElementById("loading")!.click());
   await expect(page.locator("#loading")).toBeHidden();
   await expect(page.locator("#sim-date")).toContainText("UTC");
   expect(problems).toEqual([]);
+
+  // Compressed files store the top row first. Unless the app turns them over,
+  // every planet is drawn upside down.
+  const maps = await page.evaluate(() => {
+    const { solarSystem } = (window as any).__solar;
+    return Object.values<any>(solarSystem)
+      .filter((body) => body.map.isCompressedTexture)
+      .map((body) => [body.name, body.map.flipY, body.map.repeat.y, body.map.offset.y]);
+  });
+  expect(maps.length).toBeGreaterThan(10);
+  for (const [name, ...rest] of maps) expect([name, ...rest]).toEqual([name, false, -1, 1]);
 });

@@ -59,6 +59,11 @@ export const loadTexture = (path: string): THREE.Texture => {
       ktx2Loader.load(
         path.replace(/\.jpg$/i, ".ktx2"),
         (loaded) => {
+          // These files store the top row first, and the browser cannot flip
+          // compressed data the way it flips a JPG. Without this every map is
+          // upside down.
+          loaded.repeat.y = -1;
+          loaded.offset.y = 1;
           placeholder.copy(loaded);
           placeholder.needsUpdate = true;
           registerSettled();
