@@ -38,12 +38,15 @@ const makeMaterial = (dashed: boolean): THREE.LineBasicMaterial => {
       color: "white",
       transparent: true,
       opacity: 0.25,
+      // A faint ring must not hide the sky drawn behind it.
+      depthWrite: false,
     });
   }
   const material = new THREE.LineDashedMaterial({
     color: "white",
     transparent: true,
     opacity: 0.25,
+    depthWrite: false,
     dashSize: DASH_SIZE,
     gapSize: GAP_SIZE,
   });

@@ -71,7 +71,8 @@ export class NavPalette {
   private onSelect: (name: string) => void;
   private selectedIndex = 0;
   private lastFocused: HTMLElement | null = null;
-  private lastQuery = "";
+  /** Query the list was last built for; null means it was never built. */
+  private lastQuery: string | null = null;
 
   constructor(options: NavPaletteOptions) {
     this.bodies = options.bodies;

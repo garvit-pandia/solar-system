@@ -1,5 +1,14 @@
 import { Body } from "./planetary-object";
 
+/** Planets show their distance from the Sun, moons from their planet. */
+const formatDistance = (body: Body): string => {
+  if (body.type === "moon" && body.orbits) {
+    const km = Math.round(body.distance * 1e6).toLocaleString("en-US");
+    return `${km} km from ${body.orbits}`;
+  }
+  return body.distanceAU ? `${body.distanceAU.toLocaleString()} AU` : "—";
+};
+
 export class InfoPanel {
   private element: HTMLElement;
   private nameEl: HTMLElement;
@@ -41,19 +50,22 @@ export class InfoPanel {
 
   open(body: Body) {
     this.nameEl.textContent = body.name;
-    this.radiusEl.textContent = `${body.radius.toLocaleString()} km`;
-    this.dayEl.textContent = `${Math.abs(body.daylength).toLocaleString()} hrs`;
-    this.yearEl.textContent = `${Math.abs(body.period).toLocaleString()} days`;
+    this.radiusEl.textContent = `${body.radius.toLocaleString()} km${
+      body.type === "ring" ? " (outer edge)" : ""
+    }`;
+    this.dayEl.textContent = body.daylength
+      ? `${Math.abs(body.daylength).toLocaleString()} hrs`
+      : "—";
+    this.yearEl.textContent = body.period
+      ? `${Math.abs(body.period).toLocaleString()} days`
+      : "—";
     this.tempEl.textContent =
       body.temp !== undefined ? `${body.temp.toLocaleString()}°C` : "—";
     this.gravityEl.textContent = body.gravity
       ? body.gravity.toLocaleString() + " m/s²"
       : "—";
     this.moonsEl.textContent = String(body.moons ?? "—");
-    this.distanceEl.textContent =
-      body.distanceAU !== undefined
-        ? body.distanceAU.toLocaleString() + " AU"
-        : "—";
+    this.distanceEl.textContent = formatDistance(body);
     this.compositionEl.textContent = body.composition ?? "—";
     this.whyEl.textContent = body.whyMatters ?? "—";
     this.missionEl.textContent = body.mission ?? "—";

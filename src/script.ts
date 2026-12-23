@@ -22,6 +22,7 @@ import { enableKTX2 } from "./setup/textures";
 import {
   createGUI,
   options,
+  simRate,
   applyPathVisibility,
   syncToolbar,
 } from "./setup/gui";
@@ -29,7 +30,7 @@ import { LAYERS } from "./constants";
 import { InfoPanel } from "./setup/info-panel";
 import { Tutorial } from "./setup/tutorial";
 import { HelpPanel } from "./setup/help-panel";
-import { Body, PlanetaryObject } from "./setup/planetary-object";
+import { Body } from "./setup/planetary-object";
 import { createAsteroidBelt, createKuiperBelt } from "./setup/asteroid-belt";
 import { NavPalette } from "./setup/nav-palette";
 import { Quiz } from "./setup/quiz";
@@ -121,26 +122,14 @@ window.addEventListener("resize", () => {
 
 document.getElementById("btn-previous")?.addEventListener("click", () => {
   if (fps.active) return;
-  if (detached) {
-    // No planet is selected — re-focus the last body first, then step.
-    changeFocus(options.focus, options.focus);
-  }
   const index = planetNames.indexOf(options.focus);
-  const newIndex = index === 0 ? planetNames.length - 1 : index - 1;
-  const focus = planetNames[newIndex];
-  changeFocus(options.focus, focus);
-  options.focus = focus;
+  focusOn(planetNames[index <= 0 ? planetNames.length - 1 : index - 1]);
 });
 
 document.getElementById("btn-next")?.addEventListener("click", () => {
   if (fps.active) return;
-  if (detached) {
-    changeFocus(options.focus, options.focus);
-  }
-  const index = (planetNames.indexOf(options.focus) + 1) % planetNames.length;
-  const focus = planetNames[index];
-  changeFocus(options.focus, focus);
-  options.focus = focus;
+  const index = planetNames.indexOf(options.focus);
+  focusOn(planetNames[(index + 1) % planetNames.length]);
 });
 
 // Renderer — created BEFORE the solar system so the KTX2 support probe can
@@ -219,7 +208,7 @@ const setDetached = (value: boolean): void => {
     controls.enabled = false;
     solarSystem[options.focus].labels.hidePOI();
     infoPanel.close();
-    captionEl.innerHTML = "Free roam";
+    captionEl.textContent = "Free Look";
   } else {
     freeCamera.exit();
     controls.enabled = true;
@@ -242,6 +231,11 @@ const easeInOutCubic = (t: number): number =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 const applyScaleMode = (enabled: boolean) => {
+  // With no body focused the camera sits at a fixed place in the scene. The
+  // Sun grows 65 times in True Scale and would swallow it, so go back to a
+  // body first: a focused camera moves and scales with its body.
+  if (fps.active) fps.exit();
+  if (detached) focusOn(options.focus);
   // Morph the geometry FIRST: capture the start, let applyTrueScale compute
   // the targets, then reset the visuals to the start — tick() tweens them.
   // (Everything below — belts, bloom, far plane, ring visibility — flips
@@ -278,14 +272,8 @@ const applyScaleMode = (enabled: boolean) => {
   scaleMorph.enabled = enabled;
   updateCameraLimits(options.focus);
   // Snap the camera onto the focused body's orbit so the scale change is
-  // immediately visible — but only in focused mode. While free-roaming or
-  // detached the camera is a scene-root child in WORLD coordinates; a
-  // local-frame snap would teleport it to the Sun's origin.
-  if (!fps.active && !detached) {
-    const object = solarSystem[options.focus];
-    const minDistance = object.getMinDistance();
-    setDaysideCameraPosition(object, minDistance);
-  }
+  // immediately visible.
+  getDaysidePosition(options.focus, fakeCamera.position);
   showToast(
     enabled
       ? "True scale — the Sun is 109 × Earth · space is mostly emptiness"
@@ -303,10 +291,10 @@ const sunDirLocal = new THREE.Vector3();
 // Module-scope scratch: avoid per-call `new THREE.Vector3(0,1,0)` allocations
 // in the setDayside path (called on every focus change).
 const UP_Y = new THREE.Vector3(0, 1, 0);
-const setDaysideCameraPosition = (
-  object: PlanetaryObject,
-  minDistance: number
-): void => {
+/** Lit-side camera position for a body, in that body's own frame. */
+const getDaysidePosition = (name: string, out: THREE.Vector3): void => {
+  const object = solarSystem[name];
+  const minDistance = object.getMinDistance();
   const mesh = object.mesh;
   mesh.updateWorldMatrix(true, false);
   sunDirLocal.set(0, 0, 0);
@@ -317,38 +305,41 @@ const setDaysideCameraPosition = (
     // The Sun itself has no parent to aim from — keep the classic offset.
     sunDirLocal.set(1, 0.33, 0).normalize();
   }
-  fakeCamera.position
+  out
     .copy(sunDirLocal)
     .multiplyScalar(minDistance * 1.3)
     .addScaledVector(UP_Y, minDistance * 0.45);
 };
 
-const changeFocus = (oldFocus: string, newFocus: string) => {
-  // Leave detached/free-camera mode (no-op when already focused).
+/** Focus a body: the camera becomes its child and orbits it. */
+const focusOn = (name: string): void => {
   setDetached(false);
-  // The camera may live under a body mesh (focused) or at the scene root
-  // (after free roam). Detach it from wherever it is, then re-parent.
-  const oldMesh = solarSystem[oldFocus]?.mesh;
-  if (oldMesh && fakeCamera.parent === oldMesh) {
-    oldMesh.remove(fakeCamera);
-    oldMesh.remove(camera);
-  } else {
-    scene.remove(fakeCamera);
-    scene.remove(camera);
-  }
-  const mesh = solarSystem[newFocus].mesh;
-  mesh.add(fakeCamera);
-  mesh.add(camera);
-  const object = solarSystem[newFocus];
-  const minDistance = object.getMinDistance();
+  const previous = solarSystem[options.focus];
+  const next = solarSystem[name];
+  options.focus = name;
+  // add() also takes the cameras off whatever they were attached to.
+  next.mesh.add(fakeCamera, camera);
   // Orbit centre = the body's local origin (its centre).
   controls.target.set(0, 0, 0);
-  setDaysideCameraPosition(object, minDistance);
-  updateCameraLimits(newFocus);
-  pathFader.applyFocus(newFocus);
-  solarSystem[oldFocus].labels.hidePOI();
-  solarSystem[newFocus].labels.showPOI();
-  captionEl.innerHTML = newFocus;
+  getDaysidePosition(name, fakeCamera.position);
+  updateCameraLimits(name);
+  pathFader.applyFocus(name);
+  previous.labels.hidePOI();
+  next.labels.showPOI();
+  captionEl.textContent = name;
+};
+
+/** Move the cameras to the scene root without changing what they show. */
+const detachCameras = (): void => {
+  if (fakeCamera.parent === scene) return;
+  fakeCamera.updateWorldMatrix(true, false);
+  const position = fakeCamera.getWorldPosition(new THREE.Vector3());
+  const quaternion = fakeCamera.getWorldQuaternion(new THREE.Quaternion());
+  scene.add(fakeCamera, camera);
+  fakeCamera.position.copy(position);
+  fakeCamera.quaternion.copy(quaternion);
+  camera.position.copy(position);
+  camera.quaternion.copy(quaternion);
 };
 
 // Camera — boot pose is a scene-root free-roam view at world (-7.5, 9, 24)
@@ -486,7 +477,6 @@ let lastSimDateUpdate = 0;
 const telemetry = createTelemetry();
 const telFocusPos = new THREE.Vector3();
 const telCamPos = new THREE.Vector3();
-const telResolvePos = new THREE.Vector3();
 
 // Quiz mode — answer by clicking the chips or the planets in the 3D scene
 const quiz = new Quiz();
@@ -494,13 +484,25 @@ quiz.init();
 
 // Cinematic auto-tour
 const tour = new CinematicTour({
-  camera,
-  fakeCamera,
-  controls,
+  camera: fakeCamera,
   solarSystem,
-  changeFocus,
   infoPanel,
-  getCurrentFocus: () => options.focus,
+  beginFlight: () => {
+    freeCamera.exit();
+    solarSystem[options.focus].labels.hidePOI();
+    detachCameras();
+  },
+  getArrivalPosition: (name, out) => {
+    getDaysidePosition(name, out);
+    solarSystem[name].mesh.localToWorld(out);
+  },
+  focusOn,
+  holdPose: () => {
+    setDetached(true);
+    // Needed when the tour began with no body focused: the free camera was
+    // switched off for the flight while the mode stayed the same.
+    freeCamera.enter();
+  },
 });
 document.getElementById("btn-tour")?.addEventListener("click", () => {
   if (fps.active) fps.exit();
@@ -525,23 +527,8 @@ const fps = new FreeRoam({
     tour.stop();
     controls.enabled = false;
     freeCamera.exit();
-    // Preserve the camera's WORLD pose across the reparent (local → world).
-    // Without this, entering from a non-Sun focus teleports the camera to
-    // the scene origin (verified: 8.8 units when entering from Mars).
-    fakeCamera.updateMatrixWorld(true);
-    const worldPos = fakeCamera.getWorldPosition(new THREE.Vector3());
-    const worldQuat = fakeCamera.getWorldQuaternion(new THREE.Quaternion());
-    const mesh = solarSystem[options.focus].mesh;
-    if (fakeCamera.parent !== scene) {
-      mesh.remove(fakeCamera);
-      mesh.remove(camera);
-    }
-    scene.add(fakeCamera);
-    scene.add(camera);
-    fakeCamera.position.copy(worldPos);
-    fakeCamera.quaternion.copy(worldQuat);
-    camera.position.copy(worldPos);
-    camera.quaternion.copy(worldQuat);
+    detachCameras();
+    captionEl.textContent = "Free Roam";
     document.body.classList.add("fps-active");
     document.body.classList.remove("fps-locked");
     document
@@ -569,6 +556,7 @@ const fps = new FreeRoam({
     // never left) — re-arm the controller so drag-look + dolly always work
     // after a flight.
     freeCamera.enter();
+    captionEl.textContent = "Free Look";
   },
 });
 fps.attach();
@@ -599,7 +587,7 @@ trails.attachTo(scene);
 // Boot lands directly in detached free-roam flight from the scene-root boot
 // pose (no teleport: the cameras were already placed + aimed at boot, and
 // FreeRoam.enter seeds yaw/pitch from the existing quaternion). options.focus
-// stays "Sun" as the telemetry fallback; the caption reads "Free roam".
+// stays "Sun" as the telemetry fallback; the caption reads "Free Look".
 let bootRoamEntered = false;
 const enterBootRoam = (): void => {
   if (bootRoamEntered || fps.active) return;
@@ -616,7 +604,7 @@ const enterBootRoam = (): void => {
   setDetached(true);
   freeCamera.enter();
   infoPanel.close();
-  captionEl.innerHTML = "Free roam";
+  captionEl.textContent = "Free Look";
   const btnFps = document.getElementById("btn-fps");
   if (btnFps) {
     btnFps.setAttribute("aria-pressed", String(false));
@@ -657,27 +645,70 @@ new HelpPanel();
 // Click a planet to focus it and view its facts
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-let pointerDown = new THREE.Vector2();
+const pointerDown = new THREE.Vector2();
+const screenPos = new THREE.Vector3();
+
+/** How far a click may miss a small body and still count, in pixels. */
+const PICK_SLOP_MOUSE = 6;
+const PICK_SLOP_TOUCH = 28;
+
+/** The body under a screen point, or the nearest one within `slop` pixels. */
+const pickBody = (x: number, y: number, slop: number): Body | null => {
+  pointer.x = (x / sizes.width) * 2 - 1;
+  pointer.y = -(y / sizes.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = findClickedBody(raycaster.intersectObjects(scene.children, true));
+  if (hit) return hit;
+
+  let nearest: Body | null = null;
+  let nearestDistance = slop;
+  for (const object of Object.values(solarSystem)) {
+    if (object.type === "ring" || !isEffectivelyVisible(object.mesh)) continue;
+    object.mesh.getWorldPosition(screenPos).project(camera);
+    if (screenPos.z > 1) continue; // behind the camera
+    const distance = Math.hypot(
+      ((screenPos.x - pointer.x) * sizes.width) / 2,
+      ((screenPos.y - pointer.y) * sizes.height) / 2
+    );
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearest = object.mesh.userData.body as Body;
+    }
+  }
+  return nearest;
+};
+
+// Fingers on the canvas. A pinch must never end as a tap on a planet.
+let pointersDown = 0;
+let wasPinch = false;
 
 canvas.addEventListener("pointerdown", (e) => {
-  pointerDown.set(e.clientX, e.clientY);
+  if (e.isPrimary) {
+    pointersDown = 0;
+    wasPinch = false;
+    pointerDown.set(e.clientX, e.clientY);
+  }
+  pointersDown++;
+  if (pointersDown > 1) wasPinch = true;
 });
 
 canvas.addEventListener("pointerup", (e) => {
   if (fps.active) return; // flying: no planet picking
-  if (Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y) > 6) return;
-  pointer.x = (e.clientX / sizes.width) * 2 - 1;
-  pointer.y = -(e.clientY / sizes.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(scene.children, true);
-  const body = findClickedBody(hits);
+  if (wasPinch || !e.isPrimary) return;
+  const touch = e.pointerType === "touch";
+  const moved = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
+  if (moved > (touch ? 12 : 6)) return;
+  const body = pickBody(
+    e.clientX,
+    e.clientY,
+    touch ? PICK_SLOP_TOUCH : PICK_SLOP_MOUSE
+  );
   if (quiz.isActive()) {
     quiz.handlePlanetClick(body);
     return;
   }
   if (body) {
-    changeFocus(options.focus, body.name);
-    options.focus = body.name;
+    focusOn(body.name);
     infoPanel.open(body);
   } else {
     infoPanel.close();
@@ -686,8 +717,6 @@ canvas.addEventListener("pointerup", (e) => {
 
 // Hover a planet to reveal its name
 const planetTooltip = document.getElementById("planet-tooltip") as HTMLElement;
-const hoverRaycaster = new THREE.Raycaster();
-const hoverPointer = new THREE.Vector2();
 let pointerIsDown = false;
 let lastHoverCheck = 0;
 
@@ -700,15 +729,11 @@ canvas.addEventListener("pointerup", () => {
 });
 
 canvas.addEventListener("pointermove", (e) => {
-  if (fps.active || pointerIsDown) return;
+  if (fps.active || pointerIsDown || e.pointerType === "touch") return;
   const now = performance.now();
   if (now - lastHoverCheck < 50) return;
   lastHoverCheck = now;
-  hoverPointer.x = (e.clientX / sizes.width) * 2 - 1;
-  hoverPointer.y = -(e.clientY / sizes.height) * 2 + 1;
-  hoverRaycaster.setFromCamera(hoverPointer, camera);
-  const hits = hoverRaycaster.intersectObjects(scene.children, true);
-  const body = findClickedBody(hits);
+  const body = pickBody(e.clientX, e.clientY, PICK_SLOP_MOUSE);
   if (body) {
     planetTooltip.textContent = body.name;
     planetTooltip.style.display = "block";
@@ -747,10 +772,7 @@ const eventScanner = new EventScanner({
   getElapsed: () => elapsedTime,
   onSelect: (name) => {
     if (fps.active) fps.exit();
-    if (detached || options.focus !== name) {
-      changeFocus(options.focus, name);
-      options.focus = name;
-    }
+    if (detached || options.focus !== name) focusOn(name);
     infoPanel.open(solarSystem[name].mesh.userData.body);
   },
 });
@@ -768,13 +790,11 @@ const palette = new NavPalette({
   }),
   shortcuts: planetNames,
   onSelect: (name: string) => {
+    tour.stop();
     if (fps.active) fps.exit();
     // While detached, re-focus even when picking the last-focus body
     // (otherwise the selection would silently do nothing).
-    if (detached || options.focus !== name) {
-      changeFocus(options.focus, name);
-      options.focus = name;
-    }
+    if (detached || options.focus !== name) focusOn(name);
     infoPanel.open(solarSystem[name].mesh.userData.body);
   },
 });
@@ -797,6 +817,9 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     pathFader,
     pathFaderCameraPos,
     getDetached: () => detached,
+    getElapsed: () => elapsedTime,
+    applyScaleMode,
+    focusOn,
     starfield,
     palette,
     asteroidBelt,
@@ -820,7 +843,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   const dt = Math.min(timer.getDelta(), 0.1);
   // Pausing stops the simulation only. The camera, transitions and fades
   // keep running on dt.
-  if (options.clock) elapsedTime += dt * options.speed;
+  if (options.clock) elapsedTime += dt * simRate();
 
   // Smooth ambient transitions toward the current target (toolbar preset
   // or GUI slider).
@@ -900,12 +923,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     const kmPerUnit = computeKmPerUnit(
       options.focus,
       options.trueScale,
-      (name) => {
-        const object = solarSystem[name];
-        if (!object) return undefined;
-        object.mesh.getWorldPosition(telResolvePos);
-        return { distanceKm: object.distanceKm, worldR: telResolvePos.length() };
-      }
+      solarSystem
     );
     const focusBodyData = focusObject.mesh.userData.body as Body;
     const velocityKmS =
@@ -932,6 +950,8 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     if (speedEl) {
       speedEl.textContent = `· ${Math.round(fps.getSpeed())} u/s`;
     }
+  } else if (tour.isFlying()) {
+    tour.update(performance.now());
   } else if (detached) {
     freeCamera.update(dt);
   }
@@ -942,7 +962,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   camera.layers.mask = fakeCamera.layers.mask;
 
   // Update controls (skipped during free-roam and detached — see above)
-  if (!fps.active && !detached) {
+  if (!fps.active && !detached && !tour.isFlying()) {
     controls.update();
     // OrbitControls' lookAt() treats its target as a WORLD-space point, but
     // in focused mode the camera lives in the focused body's LOCAL frame —

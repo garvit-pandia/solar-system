@@ -91,11 +91,11 @@
       ><svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg><span class="tool-label">GitHub</span></a>
     </div>
     <div class="caption">
-      <button id="btn-previous" data-tooltip="Previous body">
+      <button id="btn-previous" aria-label="Previous body" data-tooltip="Previous body">
         <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
       </button>
       <p>Sun</p>
-      <button id="btn-next" data-tooltip="Next body">
+      <button id="btn-next" aria-label="Next body" data-tooltip="Next body">
         <svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
       </button>
     </div>
@@ -122,7 +122,7 @@
       <button id="btn-skip-welcome" class="skip">Skip</button>
       <h2>Welcome to the Solar System</h2>
       <p>
-        Drag to look around, scroll to zoom. Take the quick tour to learn every
+        Drag to look around, scroll or pinch to zoom. Take the quick tour to learn every
         feature — or skip it and explore freely.
       </p>
       <div class="welcome-actions">
@@ -197,7 +197,7 @@
     </div>
 
     <div id="fps-hint">
-      <span class="fps-title">Free roam <span class="fps-dot" aria-hidden="true"></span> <span id="fps-speed-value"></span></span>
+      <span class="fps-title">Free Roam <span class="fps-dot" aria-hidden="true"></span> <span id="fps-speed-value"></span></span>
       <span class="fps-keys">Click view to capture · WASD fly · Space / C rise &amp; sink · Shift boost · Scroll speed</span>
       <span class="fps-exit">Esc releases · Esc again exits</span>
     </div>
@@ -211,12 +211,12 @@
           <h3>Camera &amp; navigation</h3>
           <ul>
             <li><b>Drag</b> — orbit the view around the focused body.</li>
-            <li><b>Scroll</b> — zoom in / out.</li>
-            <li><b>Click a planet</b> — fly to it and open its facts card (click empty space to close).</li>
+            <li><b>Scroll or pinch</b> — zoom in / out.</li>
+            <li><b>Click or tap a planet</b> — fly to it and open its facts card (click empty space to close).</li>
             <li><b>Hover</b> — shows the body's name.</li>
             <li><b>Search (Ctrl+K)</b> — fuzzy-jump to any of the 23 bodies, including the dwarf planets. Number keys <b>1–9/0</b> jump straight to the ten classic bodies.</li>
             <li><b>‹ › buttons</b> — hop between planets.</li>
-            <li><b>Free Roam button</b> — first-person flight: click the view to capture the pointer, then WASD to move, Space/C up &amp; down, Shift boost, scroll to change speed. Esc releases the pointer; Esc again exits and the camera holds its pose. Exiting leaves no planet selected (free-camera mode: drag to look, scroll to dolly); re-entering free roam continues from the same spot. Click any planet to focus it again.</li>
+            <li class="needs-keyboard"><b>Free Roam button</b> — first-person flight: click the view to capture the pointer, then WASD to move, Space/C up &amp; down, Shift boost, scroll to change speed. Esc releases the pointer; Esc again exits and the camera holds its pose. Exiting switches to Free Look, with no planet selected: drag to look, scroll to zoom. Re-entering free roam continues from the same spot. Click any planet to focus it again.</li>
           </ul>
         </section>
 
@@ -244,7 +244,7 @@
             <li><b>Planet Orbits</b> — orbit rings of the planets &amp; dwarf planets around the Sun.</li>
             <li><b>Moon Orbits</b> — orbit rings of the moons around their host planets (separate from the planet rings).</li>
             <li><b>Ambient</b> — quick day / night fill-light preset (fine control lives in Settings → Ambient Intensity).</li>
-            <li><b>Free Roam</b> — first-person flight: click the view to capture the pointer, WASD to move, Space/C up &amp; down, Shift boost, scroll speed, Esc releases then exits. <i>Exiting leaves the camera in place — no planet is selected (free-camera mode: drag to look, scroll to dolly); re-entering continues from the same spot.</i></li>
+            <li class="needs-keyboard"><b>Free Roam</b> — first-person flight: click the view to capture the pointer, WASD to move, Space/C up &amp; down, Shift boost, scroll speed, Esc releases then exits. <i>Exiting leaves the camera in place — you are in Free Look, with no planet selected; re-entering continues from the same spot.</i></li>
             <li><b>Tour</b> — cinematic flight Sun → Neptune.</li>
             <li><b>Quiz</b> — 6 questions; pick an option below the question or click the planet in 3D.</li>
             <li><b>Cinematic (H)</b> — fades out every UI layer and slides in letterbox bars for clean viewing; a small floating chip stays for screenshots and exit.</li>
@@ -277,7 +277,8 @@
         </div>
         <footer>
           Built by <a href="https://github.com/garvit-pandia" target="_blank" rel="noopener">Garvit</a> ·
-          data from NASA / JPL fact sheets
+          data from NASA / JPL fact sheets ·
+          <a id="credits-link" href="https://github.com/garvit-pandia/solar-system#credits" target="_blank" rel="noopener">Credits</a>
         </footer>
       </div>
     </div>
