@@ -1,5 +1,7 @@
-import { options } from "./gui";
+import { options, simRate } from "./gui";
 import { AU_KM } from "./ephemeris";
+import type { Body } from "./planetary-object";
+import type { SolarSystem } from "./solar-system";
 
 /** One world unit = this many km in TRUE-SCALE mode (1 unit = Earth radius). */
 const TRUE_SCALE_KM_PER_UNIT = 6371;
@@ -20,13 +22,13 @@ const formatScale = (km: number): string => {
 
 const formatRate = (): string => {
   if (!options.clock) return "paused";
-  const magnitude = Math.abs(options.speed);
+  const magnitude = options.speed;
   const hoursPerSec = SIM_HOURS_PER_REAL_SECOND_AT_X1 * magnitude;
   let rate: string;
   if (hoursPerSec < 48) rate = `${hoursPerSec.toFixed(hoursPerSec < 9 ? 1 : 0)} h/s`;
   else if (hoursPerSec < 24 * 365 * 1.5) rate = `${(hoursPerSec / 24).toFixed(0)} d/s`;
   else rate = `${(hoursPerSec / 24 / 365.25).toFixed(1)} y/s`;
-  const arrow = options.speed < 0 ? " ◀" : "";
+  const arrow = simRate() < 0 ? " ◀" : "";
   return `×${magnitude < 10 ? magnitude.toFixed(magnitude % 1 ? 2 : 0) : Math.round(magnitude)} · ${rate}${arrow}`;
 };
 
@@ -54,8 +56,7 @@ export interface TelemetryInput {
   /** Camera → focus distance, in WORLD units. */
   worldDistance: number;
   /**
-   * km per world unit, calibrated at the focused body: exact (6371) in
-   * true-scale mode, heliocentric-ratio approximation in stylised view mode.
+   * km per world unit at the focused body (see computeKmPerUnit).
    */
   kmPerUnit: number;
   viewportHeight: number;
@@ -104,26 +105,24 @@ export const createTelemetry = () => {
   };
 };
 
-/** Calibrate km-per-world-unit at the focused body.
+/**
+ * Kilometres per world unit around the focused body.
  *
- * True scale is exact (1 unit = 1 Earth radius everywhere). Stylised view
- * mode compresses distances non-linearly (Mkm^0.4), so km/unit varies
- * across the scene — the honest local answer is the ratio at the focus:
- * its real heliocentric distance in km over its world distance from the
- * Sun. `resolve` supplies that pair (distanceKm, worldR) for a body name;
- * the Sun (worldR = 0) falls back to Earth's calibration.
+ * True Scale is exact (1 unit = 1 Earth radius everywhere). Compressed Scale
+ * squeezes sizes and distances differently, so no single number fits the
+ * whole scene. Around a planet or moon we go by its size, so the readout
+ * matches how big the body looks. Around the Sun we go by Earth's orbit.
  */
 export const computeKmPerUnit = (
   focusName: string,
   trueScale: boolean,
-  resolve: (name: string) => { distanceKm: number; worldR: number } | undefined
+  solarSystem: SolarSystem
 ): number => {
   if (trueScale) return TRUE_SCALE_KM_PER_UNIT;
-
-  const focus = resolve(focusName);
-  if (focus && focus.worldR > 1e-6) return focus.distanceKm / focus.worldR;
-
-  const earth = resolve("Earth");
-  if (earth && earth.worldR > 1e-6) return earth.distanceKm / earth.worldR;
-  return 1;
+  if (focusName === "Sun") {
+    const earth = solarSystem["Earth"];
+    return earth.distanceKm / earth.activeDistance;
+  }
+  const focus = solarSystem[focusName];
+  return (focus.mesh.userData.body as Body).radius / focus.baseRadius;
 };

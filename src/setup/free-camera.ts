@@ -33,6 +33,7 @@ export interface FreeCameraOptions {
  * free-roam flight), wheel to dolly along the view axis. Clicking a planet
  * (or search / prev / next / tour) hands control back to the focused orbit
  * mode; re-entering free roam continues from the same pose seamlessly.
+ * On touch screens one finger looks around and two fingers pinch to zoom.
  *
  * No OrbitControls here — no pivot point, so nothing can yank the camera.
  * Zero per-frame allocations.
@@ -75,6 +76,11 @@ export class FreeCamera {
   private readonly raycaster = new THREE.Raycaster();
   private readonly ndcCenter = new THREE.Vector2(0, 0);
 
+  /** Fingers (or the mouse) currently down, by pointer id. */
+  private readonly pointers = new Map<number, { x: number; y: number }>();
+  /** Finger spacing at the last pinch step, in pixels. */
+  private pinchDistance = 0;
+
   private dragging = false;
   private pointerId = -1;
   private lastX = 0;
@@ -111,14 +117,18 @@ export class FreeCamera {
     this.active = false;
     this.dragging = false;
     this.pointerId = -1;
+    this.pointers.clear();
   };
 
   private onPointerDown = (e: PointerEvent): void => {
     if (!this.active) return;
-    this.dragging = true;
-    this.pointerId = e.pointerId;
-    this.lastX = e.clientX;
-    this.lastY = e.clientY;
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size > 1) {
+      this.dragging = false;
+      this.pinchDistance = this.fingerSpacing();
+    } else {
+      this.startDrag(e.pointerId, e.clientX, e.clientY);
+    }
     try {
       this.canvas.setPointerCapture(e.pointerId);
     } catch {
@@ -126,7 +136,31 @@ export class FreeCamera {
     }
   };
 
+  private startDrag(id: number, x: number, y: number): void {
+    this.dragging = true;
+    this.pointerId = id;
+    this.lastX = x;
+    this.lastY = y;
+  }
+
+  /** Distance between the first two fingers, in pixels. */
+  private fingerSpacing(): number {
+    const [a, b] = this.pointers.values();
+    return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+  }
+
   private onPointerMove = (e: PointerEvent): void => {
+    const pointer = this.pointers.get(e.pointerId);
+    if (pointer) {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+    }
+    if (this.active && this.pointers.size > 1) {
+      const spacing = this.fingerSpacing();
+      this.zoomBy(this.pinchDistance / spacing);
+      this.pinchDistance = spacing;
+      return;
+    }
     if (!this.active || !this.dragging || e.pointerId !== this.pointerId) return;
     const dx = e.clientX - this.lastX;
     const dy = e.clientY - this.lastY;
@@ -138,6 +172,15 @@ export class FreeCamera {
   };
 
   private onPointerUp = (e: PointerEvent): void => {
+    const wasPinching = this.pointers.size > 1;
+    this.pointers.delete(e.pointerId);
+    if (wasPinching) {
+      // Carry on looking around with the finger that is still down.
+      const [rest] = this.pointers;
+      if (this.pointers.size === 1) this.startDrag(rest[0], rest[1].x, rest[1].y);
+      else this.pinchDistance = this.fingerSpacing();
+      return;
+    }
     if (e.pointerId !== this.pointerId) return;
     const wasDragging = this.dragging;
     const moved = this.dragMoved;
@@ -153,7 +196,11 @@ export class FreeCamera {
   private onWheel = (e: WheelEvent): void => {
     if (!this.active) return;
     e.preventDefault();
-    const factor = e.deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
+    this.zoomBy(e.deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+  };
+
+  /** Multiply the distance to what is ahead: below 1 moves closer. */
+  private zoomBy(factor: number): void {
     const limits = this.getZoomLimits();
     // Re-anchor ONLY when the previous dolly has settled (and once on
     // entry). Re-probing per event while the camera is still gliding
@@ -182,7 +229,7 @@ export class FreeCamera {
           : Math.min(next, limits.max);
     }
     this.zoomTarget = target;
-  };
+  }
 
   /**
    * Distance from the camera to the nearest celestial body along the view

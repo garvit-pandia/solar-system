@@ -35,7 +35,7 @@ const STEPS: TutorialStep[] = [
   },
   {
     title: "Look around",
-    body: "Drag to orbit the view and scroll to zoom. The solar system is yours to explore.",
+    body: "Drag to orbit the view, and scroll or pinch to zoom. The solar system is yours to explore.",
     target: "canvas.webgl",
   },
   {
@@ -88,6 +88,7 @@ export class Tutorial {
   private tooltipBody: HTMLElement;
   private counter: HTMLElement;
   private stepIndex = 0;
+  private steps = STEPS;
   private active = false;
   private coachEl: HTMLElement | null = null;
   private coachTimer = 0;
@@ -134,7 +135,7 @@ export class Tutorial {
       .getElementById("btn-next-step")
       ?.addEventListener("click", () => this.nextStep());
     window.addEventListener("resize", () => {
-      if (this.active) this.positionHighlight();
+      if (this.active) this.renderStep();
     });
     this.initTooltips();
   }
@@ -232,6 +233,11 @@ export class Tutorial {
     this.dismissCoachMark();
     this.active = true;
     this.stepIndex = 0;
+    // Skip tools that this screen does not show (Free Roam on touch screens).
+    this.steps = STEPS.filter(
+      ({ target }) =>
+        !target || document.querySelector(target)?.getClientRects().length
+    );
     this.spotlight.classList.add("visible");
     this.renderStep();
   }
@@ -244,7 +250,7 @@ export class Tutorial {
 
   private nextStep() {
     this.stepIndex++;
-    if (this.stepIndex >= STEPS.length) {
+    if (this.stepIndex >= this.steps.length) {
       this.endTour();
       return;
     }
@@ -252,10 +258,10 @@ export class Tutorial {
   }
 
   private renderStep() {
-    const step = STEPS[this.stepIndex];
+    const step = this.steps[this.stepIndex];
     this.tooltipTitle.textContent = step.title;
     this.tooltipBody.textContent = step.body;
-    this.counter.textContent = `${this.stepIndex + 1} / ${STEPS.length}`;
+    this.counter.textContent = `${this.stepIndex + 1} / ${this.steps.length}`;
     this.positionHighlight(step.target);
   }
 

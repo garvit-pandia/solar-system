@@ -33,6 +33,10 @@ export const options = {
   showConstellations: true,
 };
 
+/** Signed simulation rate: the speed slider's value, negative in reverse. */
+export const simRate = (): number =>
+  options.reverse ? -options.speed : options.speed;
+
 /** Remembered day-mode level, so the toolbar toggle returns to the user's
  *  last slider position instead of a hardcoded value. */
 let ambientDayLevel = AMBIENT_BRIGHT;
@@ -143,18 +147,14 @@ export const createGUI = (
     .add(options, "speedPreset", Object.keys(SPEED_PRESETS))
     .name("Speed Preset")
     .onChange((preset: string) => {
-      const magnitude = SPEED_PRESETS[preset] ?? 0.125;
-      options.speed = options.reverse ? -magnitude : magnitude;
+      options.speed = SPEED_PRESETS[preset] ?? 0.125;
       speedController?.updateDisplay();
     });
 
   // Reverse time
   gui
     .add(options, "reverse")
-    .name("Reverse Time")
-    .onChange((reverse: boolean) => {
-      options.speed = Math.abs(options.speed) * (reverse ? -1 : 1);
-    });
+    .name("Reverse Time");
 
   // Fine-grained simulation speed
   const speedController = gui.add(options, "speed", 0.05, 200, 0.05).name("Speed");
@@ -169,6 +169,7 @@ export const createGUI = (
   gui
     .add(options, "trueScale")
     .name("True Scale")
+    .listen()
     .onChange((value: boolean) => onTrueScale(value));
 
   // Asteroid belt

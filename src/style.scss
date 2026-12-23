@@ -66,6 +66,14 @@ canvas {
   }
 }
 
+/* Free Roam needs a keyboard, so touch-only screens do not show it. */
+@media (hover: none) and (pointer: coarse) {
+  #btn-fps,
+  .needs-keyboard {
+    display: none;
+  }
+}
+
 /* Small screens: centred pills dock above the bottom sheet + coach chip,
    and nudge right of the tool rail so the rail never covers their text. */
 @media (max-width: 620px) {

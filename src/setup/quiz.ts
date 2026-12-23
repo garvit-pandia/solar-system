@@ -69,6 +69,7 @@ export class Quiz {
   private score = 0;
   private active = false;
   private lock = false;
+  private nextTimer = 0;
 
   constructor() {
     this.card = document.getElementById("quiz-card")!;
@@ -121,6 +122,7 @@ export class Quiz {
   };
 
   close = (): void => {
+    window.clearTimeout(this.nextTimer);
     this.active = false;
     this.lock = false;
     this.card.classList.remove("visible");
@@ -167,6 +169,8 @@ export class Quiz {
 
     const current = this.questions[this.index];
     if (!current) return;
+    // One answer per question: ignore clicks until the next one is shown.
+    this.lock = true;
 
     const selected = this.optionsEl.querySelectorAll(".quiz-option");
     selected.forEach((el) => {
@@ -189,7 +193,7 @@ export class Quiz {
       this.feedbackEl.classList.add("wrong");
     }
     this.explanationEl.textContent = current.explanation;
-    window.setTimeout(() => {
+    this.nextTimer = window.setTimeout(() => {
       this.lock = false;
       if (!this.active) return;
       this.index += 1;
@@ -202,6 +206,7 @@ export class Quiz {
   };
 
   private renderQuestion = (): void => {
+    window.clearTimeout(this.nextTimer);
     const current = this.questions[this.index];
     if (!current) return;
 

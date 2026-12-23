@@ -519,6 +519,7 @@ export class PlanetaryObject {
    * @returns the minimum orbital control camera distance allowed.
    */
   getMinDistance = (): number => {
-    return this.radius * 3.5;
+    // The ring sheet is wide and flat, so it fills the view from closer in.
+    return this.baseRadius * (this.type === "ring" ? 2 : 3.5);
   };
 }

@@ -79,10 +79,6 @@ export const createSolarSystem = (
   for (const planet of planets) {
     const name = planet.name;
 
-    if (planet.period === 0 && planet.orbits) {
-      planet.period = planet.daylength / solarSystem[planet.orbits].daylength;
-    }
-
     const object = new PlanetaryObject(planet, moonStyling.get(name));
 
     solarSystem[name] = object;
