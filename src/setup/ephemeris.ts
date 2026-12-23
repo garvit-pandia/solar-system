@@ -9,7 +9,7 @@ import * as THREE from "three";
  * picker stays accurate across the whole interval. Pluto is from the same
  * JPL series (pre-2021 edition of the table). The remaining dwarf planets
  * keep stylised circular orbits — their view-mode orbits are heavily
- * stylised anyway (see AGENTS.md).
+ * stylised anyway.
  *
  * Coordinate frame: the solver returns heliocentric ECLIPTIC coordinates
  * (x, y in the ecliptic plane, z toward the north ecliptic pole). The scene

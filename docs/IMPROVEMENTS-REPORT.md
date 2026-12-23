@@ -1,5 +1,5 @@
 # Improvement Report — Solar System Model
-*Prepared 2026-09 · scope: everything below is implementable in-repo by the assistant, with no new backend, paid APIs, or external services.*
+*Prepared 2026-09 · scope: everything below is implementable in-repo, with no new backend, paid APIs, or external services.*
 
 ---
 
