@@ -132,3 +132,53 @@ test("the tools and the strip sit at the bottom and leave the scene clear", asyn
   expect(strip.y + strip.height).toBe(tools.y);
   expect(strip.y).toBeGreaterThan(660);
 });
+
+test("swiping while a planet is selected turns the view around it", async ({ page }) => {
+  await page.evaluate(() => (window as any).__solar.focusOn("Saturn"));
+  await expect(page.locator(".caption p")).toHaveText("Saturn");
+  await page.waitForTimeout(500);
+
+  // After every frame, note how far the drawn view points away from Saturn.
+  await page.evaluate(() => {
+    const w = window as any;
+    const { camera, solarSystem, THREE } = w.__solar;
+    const [eye, body, ahead] = [0, 0, 0].map(() => new THREE.Vector3());
+    w.frames = [];
+    const note = () => {
+      camera.getWorldPosition(eye);
+      solarSystem.Saturn.mesh.getWorldPosition(body).sub(eye);
+      const turned = body.clone().normalize().toArray();
+      w.frames.push({ off: camera.getWorldDirection(ahead).angleTo(body), turned });
+      requestAnimationFrame(note);
+    };
+    requestAnimationFrame(note);
+  });
+
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, x?: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type: type as "touchStart",
+      touchPoints: x === undefined ? [] : [{ x, y: 450, id: 0 }],
+    });
+  await touch("touchStart", 320);
+  for (let x = 310; x >= 80; x -= 10) await touch("touchMove", x);
+  await touch("touchEnd");
+
+  const frames: { off: number; turned: number[] }[] = await page.evaluate(() => (window as any).frames);
+  expect(frames.length).toBeGreaterThan(5);
+  expect(Math.max(...frames.map((f) => f.off))).toBeLessThan(0.02);
+  // The swipe did turn the view.
+  expect(apart(frames[0].turned, frames[frames.length - 1].turned)).toBeGreaterThan(0.3);
+});
+
+test("a place name far outside the screen does not stretch the page", async ({ page }) => {
+  await page.evaluate(() => (window as any).__solar.focusOn("Mars"));
+  await expect(page.locator("#label-layer .label").first()).toBeAttached();
+  const width = await page.evaluate(() => {
+    const label = document.querySelector<HTMLElement>("#label-layer .label")!;
+    label.style.display = "";
+    label.style.transform = "translate(3000px, 5000px)";
+    return document.documentElement.scrollWidth;
+  });
+  expect(width).toBe(390);
+});

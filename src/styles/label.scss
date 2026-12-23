@@ -1,5 +1,16 @@
 @use "./tokens.scss" as *;
 
+/* CSS2DRenderer places a name far outside the screen when its body is off to
+   the side. The layer must clip it: if it stretches the page, phones lay out
+   the fixed panels for the stretched size and they leave the screen. */
+#label-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
 /* Place names on a body. label.ts moves .label-inner to stop overlaps. */
 
 .label {
