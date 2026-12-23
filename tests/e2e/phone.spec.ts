@@ -182,3 +182,71 @@ test("a place name far outside the screen does not stretch the page", async ({ p
   });
   expect(width).toBe(390);
 });
+
+/** Where the selected body is drawn, with its radius, in pixels. */
+const drawn = (page: Page, name: string) =>
+  page.evaluate((name) => {
+    const { camera, solarSystem, getWorldScale, THREE } = (window as any).__solar;
+    const { mesh, baseRadius } = solarSystem[name];
+    const centre = mesh.getWorldPosition(new THREE.Vector3());
+    const distance = centre.distanceTo(camera.getWorldPosition(new THREE.Vector3()));
+    const pixels = innerHeight / 2 / Math.tan(((camera.fov / 2) * Math.PI) / 180);
+    centre.project(camera);
+    return {
+      x: ((centre.x + 1) * innerWidth) / 2,
+      y: ((1 - centre.y) * innerHeight) / 2,
+      r: (baseRadius * getWorldScale(name) * pixels) / distance,
+    };
+  }, name);
+
+test("the settings replace the facts card, and it comes back", async ({ page }) => {
+  await page.evaluate(() => (window as any).__solar.goTo("Mars"));
+  await expect(page.locator("#info-panel")).toBeVisible();
+  await page.locator("#btn-settings").tap();
+  await expect(page.locator(".lil-gui.lil-root")).toBeVisible();
+  await expect(page.locator("#info-panel")).toBeHidden();
+  await page.locator("#btn-settings-close").tap();
+  await expect(page.locator("#info-panel")).toBeVisible();
+});
+
+test("the Free Look message goes away when the next flight starts", async ({ page }) => {
+  await page.locator("#btn-fps").tap();
+  await page.locator("#btn-fly-done").tap();
+  await expect(page.locator("#app-toast")).toHaveClass(/show/);
+  await expect(page.locator("#app-toast")).toContainText("Free Look");
+  // Read at once, because the message also ends by itself after 5 seconds.
+  const shown = await page.evaluate(() => {
+    document.getElementById("btn-overview")!.click();
+    return document.getElementById("app-toast")!.classList.contains("show");
+  });
+  expect(shown).toBe(false);
+});
+
+test.describe("on its side", () => {
+  test.use({ viewport: { width: 750, height: 340 } });
+
+  test("the facts card leaves the whole planet in view", async ({ page }) => {
+    await page.evaluate(() => (window as any).__solar.goTo("Jupiter"));
+    const card = page.locator("#info-panel");
+    await expect(card).toBeVisible();
+    await expect
+      .poll(async () => {
+        const box = (await card.boundingBox())!;
+        const { x, r } = await drawn(page, "Jupiter");
+        return x - r > box.x + box.width && x + r < 750;
+      }, { timeout: 15_000 })
+      .toBe(true);
+  });
+});
+
+test.describe("on the smallest phones", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  test("the date and the arrows keep apart", async ({ page }) => {
+    const date = (await page.locator("#sim-date").boundingBox())!;
+    const arrow = (await page.locator("#btn-previous").boundingBox())!;
+    const next = (await page.locator("#btn-next").boundingBox())!;
+    expect(arrow.x - (date.x + date.width)).toBeGreaterThanOrEqual(8);
+    expect(next.x + next.width).toBeLessThanOrEqual(320);
+  });
+});

@@ -47,7 +47,7 @@ import { FreeRoam } from "./setup/fly";
 import { FlyStick } from "./setup/fly-stick";
 import { FreeCamera } from "./setup/free-camera";
 import { PathFader } from "./setup/path-visibility";
-import { Cinematic, showToast } from "./setup/cinematic";
+import { Cinematic, hideToast, showToast } from "./setup/cinematic";
 import { MotionTrails } from "./setup/trail";
 import { createTelemetry, computeKmPerUnit } from "./setup/telemetry";
 import { TimeTravel } from "./setup/time-travel";
@@ -418,6 +418,7 @@ const takeOff = (name: string): void => {
     freeCamera.exit();
   }
   planetTooltip.style.display = "none";
+  hideToast(); // it may describe the view that ends here
   solarSystem[options.focus].labels.hidePOI();
   detachCameras();
   controls.enabled = false;
@@ -561,6 +562,7 @@ const glideZoom = (dt: number): void => {
 const toolbarEl = document.querySelector(".toolbar") as HTMLElement;
 const stripEl = document.querySelector(".strip") as HTMLElement;
 const infoPanelEl = document.getElementById("info-panel") as HTMLElement;
+const quizEl = document.getElementById("quiz-card") as HTMLElement;
 const viewShift = new THREE.Vector2();
 const viewShiftGoal = new THREE.Vector2();
 let lastShiftCheck = 0;
@@ -568,18 +570,31 @@ const centreView = (nowMs: number, dt: number): void => {
   if (nowMs - lastShiftCheck > 100) {
     lastShiftCheck = nowMs;
     let left = 0;
+    let right = 0;
+    let top = 0;
     let bottom = 0;
     // The strip has no height while flying by touch.
     if (stripEl.offsetHeight && !document.body.classList.contains("cinematic")) {
       const phone = sizes.width <= 620;
+      // On a small screen the settings or the quiz replace the facts card
+      // (info-panel.scss).
+      const small = sizes.width <= 900;
+      const settings = small ? settingsEl.offsetHeight : 0;
+      const quizOpen = small && quiz.isActive();
+      const card = infoPanel.isOpen && !settings && !quizOpen;
       bottom = sizes.height - stripEl.offsetTop;
-      if (!phone) left = toolbarEl.offsetWidth;
-      if (infoPanel.isOpen) {
-        if (phone) bottom += infoPanelEl.offsetHeight;
-        else if (sizes.width > 800) left += infoPanelEl.offsetWidth;
+      if (phone) {
+        top = settings;
+        if (quizOpen) bottom += quizEl.offsetHeight;
+        else if (card) bottom += infoPanelEl.offsetHeight;
+      } else {
+        left = toolbarEl.offsetWidth;
+        if (quizOpen) right = quizEl.offsetWidth;
+        else if (settings) right = settingsEl.offsetWidth;
+        else if (card) left += infoPanelEl.offsetWidth;
       }
     }
-    viewShiftGoal.set(left / 2, bottom / 2);
+    viewShiftGoal.set((left - right) / 2, (bottom - top) / 2);
   }
   if (viewShift.distanceTo(viewShiftGoal) > 0.1) {
     viewShift.lerp(viewShiftGoal, 1 - Math.exp(-dt * 7));
@@ -1030,6 +1045,7 @@ fakeCamera.layers.enable(LAYERS.POILabel);
 
 // GUI
 createGUI(solarSystem, fakeCamera, asteroidBelt, kuiperBelt, applyScaleMode);
+const settingsEl = document.querySelector(".lil-gui.lil-root") as HTMLElement;
 
 // Search & quick-nav palette (Ctrl+K / magnifier / number keys)
 const palette = new NavPalette({

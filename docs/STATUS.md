@@ -36,6 +36,8 @@ was removed.
   mouse moved, the view used to jump to the Sun.
 - **Place names** are clipped to the screen. One far outside it could push the
   strip and the tools off a phone screen for a moment.
+- **Small screens** (900px or less) show one panel at a time: the settings and
+  the quiz replace the facts card, and the view is centred in what is left.
 - **Names and orbits** all show in Free Roam and Free Look, as in the opening
   view.
 - **Motion trails** are cleared when the scale changes. They used to leave

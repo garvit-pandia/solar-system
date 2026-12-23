@@ -118,6 +118,7 @@ export class Quiz {
     this.resultEl.style.display = "none";
 
     this.card.classList.add("visible");
+    document.body.classList.add("quiz-open");
     this.renderQuestion();
   };
 
@@ -126,6 +127,7 @@ export class Quiz {
     this.active = false;
     this.lock = false;
     this.card.classList.remove("visible");
+    document.body.classList.remove("quiz-open");
 
     this.questionEl.style.display = "";
     this.optionsEl.style.display = "";
