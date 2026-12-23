@@ -102,12 +102,11 @@
     "radius": 1737.4,
     "distance": 0.3844,
     "period": 27.32,
-    "daylength": 655.7,
+    "daylength": 708.7,
     "type": "moon",
     "orbits": "Earth",
-    "tilt": 5.8,
+    "tilt": 0,
     "traversable": true,
-    "offset": -1.57,
     "textures": {
       "map": "./textures/moon.jpg",
       "bump": "./textures/moon-bump.jpg"
@@ -215,10 +214,11 @@
     "moons": 0,
     "distanceAU": 2.77,
     "escapeVelocity": 0.51,
-    "funFact": "The largest body in the asteroid belt — and the only dwarf planet that isn't in the Kuiper Belt.",
+    "funFact": "The largest body in the asteroid belt, and the only dwarf planet in the inner solar system.",
     "composition": "ice and carbon rock",
     "whyMatters": "It samples the dawn of the system.",
-    "mission": "Dawn (2015)"
+    "mission": "Dawn (2015)",
+    "imaginedSurface": true
   },
   {
     "name": "Jupiter",
@@ -242,7 +242,7 @@
     ],
     "temp": -110,
     "gravity": 24.79,
-    "moons": 95,
+    "moons": 115,
     "distanceAU": 5.2,
     "escapeVelocity": 59.5,
     "funFact": "Its Great Red Spot is a storm larger than Earth that has raged for centuries.",
@@ -272,7 +272,7 @@
     ],
     "temp": -140,
     "gravity": 10.44,
-    "moons": 146,
+    "moons": 293,
     "distanceAU": 9.54,
     "escapeVelocity": 35.5,
     "funFact": "Its rings are made of billions of chunks of ice and rock.",
@@ -295,7 +295,7 @@
     },
     "temp": -195,
     "gravity": 8.87,
-    "moons": 28,
+    "moons": 29,
     "distanceAU": 19.19,
     "escapeVelocity": 21.3,
     "funFact": "Uranus rolls around the Sun on its side, tilted 98 degrees.",
@@ -361,7 +361,7 @@
     "name": "Charon",
     "radius": 606,
     "distance": 0.01964,
-    "period": 6.387,
+    "period": 6.3872222,
     "daylength": 153.3,
     "type": "moon",
     "orbits": "Pluto",
@@ -378,14 +378,15 @@
     "funFact": "Half the size of Pluto, Charon is so large that the two orbit a point between them — a double dwarf planet system.",
     "composition": "water ice and rock",
     "whyMatters": "It reveals how binary worlds evolve.",
-    "mission": "New Horizons (2015)"
+    "mission": "New Horizons (2015)",
+    "offset": -1.421
   },
   {
     "name": "Eris",
     "radius": 1163,
     "distance": 10150,
     "period": 203830,
-    "daylength": 25.9,
+    "daylength": 378.9,
     "type": "planet",
     "category": "Dwarf planet",
     "orbits": "Sun",
@@ -397,19 +398,20 @@
     "temp": -243,
     "gravity": 0.82,
     "moons": 1,
-    "distanceAU": 67.7,
+    "distanceAU": 67.9,
     "escapeVelocity": 1.38,
     "funFact": "Its discovery in 2005 sparked the debate that ended with Pluto being reclassified.",
     "composition": "methane ice and rock",
     "whyMatters": "It forced the definition of planethood.",
-    "mission": "Palomar Observatory (2005)"
+    "mission": "Palomar Observatory (2005)",
+    "imaginedSurface": true
   },
   {
     "name": "Makemake",
     "radius": 715,
     "distance": 6790,
     "period": 111780,
-    "daylength": 22.5,
+    "daylength": 22.8,
     "type": "planet",
     "category": "Dwarf planet",
     "orbits": "Sun",
@@ -421,12 +423,13 @@
     "temp": -239,
     "gravity": 0.5,
     "moons": 1,
-    "distanceAU": 45.4,
+    "distanceAU": 45.5,
     "escapeVelocity": 0.52,
     "funFact": "Named after the creator god of the Rapa Nui people of Easter Island.",
     "composition": "methane ice and rock",
     "whyMatters": "It preserves pristine outer-system ice.",
-    "mission": "Palomar Observatory (2005)"
+    "mission": "Palomar Observatory (2005)",
+    "imaginedSurface": true
   },
   {
     "name": "Haumea",
@@ -445,12 +448,13 @@
     "temp": -241,
     "gravity": 0.63,
     "moons": 2,
-    "distanceAU": 43.2,
+    "distanceAU": 43.1,
     "escapeVelocity": 0.84,
     "funFact": "Spins once every 3.9 hours — the fastest-spinning large body in the solar system — stretching it into an ellipsoid.",
     "composition": "water ice over rock",
     "whyMatters": "It shows how collisions reshape worlds.",
-    "mission": "Palomar Observatory (2004)"
+    "mission": "Palomar Observatory (2004)",
+    "imaginedSurface": true
   },
   {
     "name": "Rings of Saturn",
@@ -461,7 +465,7 @@
     "type": "ring",
     "orbits": "Saturn",
     "traversable": false,
-    "tilt": 26.73,
+    "tilt": 0,
     "textures": {
       "map": "./textures/saturn-ring.png"
     },
@@ -479,7 +483,7 @@
     "daylength": 171.6,
     "type": "moon",
     "orbits": "Jupiter",
-    "tilt": 3.33,
+    "tilt": 0,
     "traversable": false,
     "textures": {
       "map": "./textures/ganymede.jpg"
@@ -498,11 +502,11 @@
     "name": "Titan",
     "radius": 2574.7,
     "distance": 1.2219,
-    "period": 15.95,
+    "period": 15.945447,
     "daylength": 382.7,
     "type": "moon",
     "orbits": "Saturn",
-    "tilt": 27,
+    "tilt": 0,
     "traversable": false,
     "textures": {
       "map": "./textures/titan.webp"
@@ -515,7 +519,9 @@
     "funFact": "The only moon with a thick atmosphere, full of orange methane haze.",
     "composition": "nitrogen-methane air",
     "whyMatters": "Its methane cycle mirrors Earth's.",
-    "mission": "Cassini-Huygens (2005)"
+    "mission": "Cassini-Huygens (2005)",
+    "approximate": true,
+    "offset": -2.3199
   },
   {
     "name": "Callisto",
@@ -548,7 +554,7 @@
     "daylength": 42.5,
     "type": "moon",
     "orbits": "Jupiter",
-    "tilt": 0.05,
+    "tilt": 0,
     "traversable": false,
     "textures": {
       "map": "./textures/io.jpg"
@@ -571,7 +577,7 @@
     "daylength": 85.2,
     "type": "moon",
     "orbits": "Jupiter",
-    "tilt": 0.47,
+    "tilt": 0,
     "traversable": false,
     "textures": {
       "map": "./textures/europa.jpg"
@@ -590,11 +596,11 @@
     "name": "Triton",
     "radius": 1353.4,
     "distance": 0.3548,
-    "period": 5.87,
+    "period": -5.8768546,
     "daylength": -141,
     "type": "moon",
     "orbits": "Neptune",
-    "tilt": 156,
+    "tilt": 0,
     "traversable": false,
     "textures": {
       "map": "./textures/triton.jpg"
@@ -606,7 +612,9 @@
     "escapeVelocity": 1.46,
     "funFact": "Triton orbits Neptune backwards, a captured Kuiper Belt object.",
     "composition": "nitrogen ice and rock",
-    "whyMatters": "Its orbit proves a Kuiper Belt capture.",
-    "mission": "Voyager 2 (1989)"
+    "whyMatters": "Its backward orbit suggests Neptune captured it.",
+    "mission": "Voyager 2 (1989)",
+    "approximate": true,
+    "offset": -2.2002
   }
 ]

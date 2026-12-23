@@ -13,11 +13,11 @@ const BEST_KEY = "solar-quiz-best";
 
 const QUESTION_POOL: QuizQuestion[] = [
   { question: "Which planet has the shortest day?", answer: "Jupiter", options: ["Jupiter", "Saturn", "Mars", "Earth"], explanation: "Jupiter whips around once every 9.9 hours, faster than any other major planet." },
-  { question: "Which planet has the longest day?", answer: "Venus", options: ["Venus", "Mars", "Jupiter", "Saturn"], explanation: "Venus spins backward, so its Sun rises in the west." },
+  { question: "Which planet takes the longest to spin once?", answer: "Venus", options: ["Venus", "Mars", "Jupiter", "Saturn"], explanation: "Venus needs 243 Earth days to spin once, longer than its 225-day year." },
   { question: "Which planet is the hottest?", answer: "Venus", options: ["Venus", "Mercury", "Mars", "Jupiter"], explanation: "Venus traps heat under thick carbon dioxide until its surface melts lead." },
   { question: "Which planet is the coldest?", answer: "Neptune", options: ["Neptune", "Uranus", "Saturn", "Jupiter"], explanation: "Neptune averages minus 200 degrees, the coldest mean temperature of any major planet." },
   { question: "Which planet is the largest?", answer: "Jupiter", options: ["Jupiter", "Saturn", "Neptune", "Earth"], explanation: "Jupiter holds more mass than all the other planets combined." },
-  { question: "Which planet has the most moons?", answer: "Saturn", options: ["Saturn", "Jupiter", "Uranus", "Neptune"], explanation: "Saturn holds 146 confirmed moons, more than any other planet." },
+  { question: "Which planet has the most moons?", answer: "Saturn", options: ["Saturn", "Jupiter", "Uranus", "Neptune"], explanation: "Saturn had 293 confirmed moons in December 2026, more than any other planet." },
   { question: "Which planet has the longest year?", answer: "Neptune", options: ["Neptune", "Uranus", "Saturn", "Jupiter"], explanation: "Neptune takes 60190 days to circle the Sun once." },
   { question: "Which planet has the shortest year?", answer: "Mercury", options: ["Mercury", "Venus", "Earth", "Mars"], explanation: "Mercury races around the Sun in just 88 days." },
   { question: "Which planet is closest to the Sun?", answer: "Mercury", options: ["Mercury", "Venus", "Earth", "Mars"], explanation: "Mercury orbits nearest the Sun at just 0.39 AU." },

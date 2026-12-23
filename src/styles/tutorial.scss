@@ -125,6 +125,11 @@
   animation: coach-in 0.3s ease;
 }
 
+/* The help panel covers the scene, so the chip would only sit on its text. */
+body:has(#help-panel.visible) .coach-mark {
+  display: none;
+}
+
 /* Spotlight tour */
 #spotlight {
   position: fixed;

@@ -10,7 +10,11 @@ import {
   heliocentricSceneAU,
   orbitEllipsePointsAU,
   daysSinceJ2000FromElapsed,
+  AU_KM,
 } from "./ephemeris";
+import { BodyAxis } from "./axes";
+import { MoonOrbit, hasRealOrbit } from "./moons";
+import { EclipseShadow } from "./eclipse-shadow";
 
 export interface Body {
   name: string;
@@ -35,6 +39,10 @@ export interface Body {
   composition?: string;
   whyMatters?: string;
   mission?: string;
+  /** The position is a simple orbit, not the real one (shown on the card). */
+  approximate?: boolean;
+  /** The surface texture is an artist's impression (shown on the card). */
+  imaginedSurface?: boolean;
 }
 
 interface TexturePaths {
@@ -57,6 +65,18 @@ const timeFactor = 8 * Math.PI * 2; // 1s real-time => 8h simulation time
 const helioScratch = new THREE.Vector3();
 // Scratch for the night-lights sun-direction update.
 const nightSunScratch = new THREE.Vector3();
+// Scratch for moon orbits, poles and eclipse shadows.
+const parentInverse = new THREE.Quaternion();
+const spinQuaternion = new THREE.Quaternion();
+const axisX = new THREE.Vector3();
+const axisY = new THREE.Vector3();
+const axisZ = new THREE.Vector3();
+const sunScratch = new THREE.Vector3();
+const bodyScratch = new THREE.Vector3();
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
+
+const EARTH_KM = 6371;
+const MOON_KM = 1737.4;
 
 // True-scale world unit: 1 unit = 1 Earth radius (6371 km).
 export const EARTH_RADIUS_KM = 6371;
@@ -153,7 +173,8 @@ export class PlanetaryObject {
    */
   spinMesh: THREE.Mesh;
   path?: THREE.Line;
-  rng: number;
+  /** Where a simple circular orbit starts at J2000, in radians. */
+  readonly orbitStart: number;
   map!: THREE.Texture;
   bumpMap?: THREE.Texture;
   specularMap?: THREE.Texture;
@@ -162,6 +183,13 @@ export class PlanetaryObject {
   nightUniforms?: { uSunDir: { value: THREE.Vector3 } };
   atmosphere: Atmosphere = {};
   labels!: Label;
+
+  /** Real pole and spin, for bodies that have measured ones. */
+  private readonly axis?: BodyAxis;
+  /** Real orbit, for the Moon and Jupiter's four large moons. */
+  private readonly moonOrbit?: MoonOrbit;
+  /** Earth and the Moon can each cast a shadow on the other. */
+  private eclipseShadow?: EclipseShadow;
 
   /** Base (unscaled) sphere radius of the mesh geometry. */
   baseRadius: number;
@@ -203,24 +231,37 @@ export class PlanetaryObject {
     this.orbits = orbits;
     this.type = type;
     this.tilt = degreesToRadians(tilt);
-    this.rng = body.offset ?? Math.random() * 2 * Math.PI;
+    this.orbitStart = body.offset ?? 0;
+    if (BodyAxis.has(body.name)) this.axis = new BodyAxis(body.name);
+    if (hasRealOrbit(body.name)) this.moonOrbit = new MoonOrbit(body.name);
 
     this.loadTextures(body.textures);
+    if (body.name === "Earth") {
+      this.eclipseShadow = new EclipseShadow(
+        EARTH_KM,
+        MOON_KM,
+        new THREE.Color(0.05, 0.05, 0.07)
+      );
+    } else if (body.name === "Moon") {
+      // Sunlight bent through Earth's air turns the eclipsed Moon dark red.
+      this.eclipseShadow = new EclipseShadow(
+        MOON_KM,
+        EARTH_KM,
+        new THREE.Color(0.42, 0.14, 0.08)
+      );
+    }
 
     // Outer rig: orbit translation + static axial tilt + true-scale scaling.
     // The camera, moons and paths attach here. See the `mesh` doc comment —
     // this object must never spin per-frame.
     this.mesh = new THREE.Object3D();
-    // Rings inherit their tilt from the parent planet's mesh (as before);
-    // only sphere bodies carry their own tilt on the rig. The Sun does NOT
-    // tilt: its rig defines the ecliptic frame the Keplerian elements are
-    // expressed in — tilting it would rotate every planet's real position
-    // by the Sun's 7.25° obliquity (invisible on a glowing sphere, wrong in
-    // the sky math).
-    if (this.type !== "ring" && this.type !== "star") {
-      this.mesh.rotation.x = this.tilt;
-    }
+    // tick() turns the rig to the real pole. Rings and moons with a simple
+    // orbit follow their planet's equator. Only the dwarf planets with an
+    // unmeasured pole use the tilt from planets.json. The Sun's rig never
+    // tilts: it is the ecliptic frame every orbit is measured in.
+    if (this.type === "planet" && !this.axis) this.mesh.rotation.x = this.tilt;
     this.mesh.userData.body = body;
+    this.mesh.userData.object = this;
 
     // Inner visual mesh: the textured body that performs the day/night spin.
     this.spinMesh = this.createMesh();
@@ -246,6 +287,8 @@ export class PlanetaryObject {
       // parent body's orbit resolve to the wrong body (e.g. the Moon's path
       // circle around Earth captures every click while the camera orbits Earth).
       this.path.raycast = () => {};
+      // tick() writes the whole matrix (size, shape and direction).
+      if (this.moonOrbit) this.path.matrixAutoUpdate = false;
     }
 
     if (this.atmosphere.map) {
@@ -407,6 +450,7 @@ export class PlanetaryObject {
     // Smooth-gradient planets (Neptune, Uranus, the ice giants' bands)
     // show hard 8-bit colour stair-stepping without dithering.
     material.dithering = true;
+    this.eclipseShadow?.applyTo(material);
 
     const sphere = new THREE.Mesh(geometry, material);
     // No rotation.x here — the static axial tilt lives on the outer rig so
@@ -434,6 +478,7 @@ export class PlanetaryObject {
     if (this.atmosphere.alpha) {
       material.alphaMap = this.atmosphere.alpha;
     }
+    this.eclipseShadow?.applyTo(material);
 
     const sphere = new THREE.Mesh(geometry, material);
     sphere.receiveShadow = true;
@@ -475,37 +520,21 @@ export class PlanetaryObject {
   /**
    * Updates orbital position and rotation.
    *
-   * Keplerian bodies (8 planets + Pluto) get their position from the J2000
-   * element solver at the sim instant; moons and stylised dwarfs keep the
-   * classic circular orbit. The day/night spin applies to the VISUAL mesh
-   * only — never the outer rig, which hosts the camera (a spinning camera
-   * parent would orbit the view around the body every frame).
+   * Planets and dwarf planets follow their orbital elements. The Moon and
+   * Jupiter's large moons get real positions from the astronomy library. The
+   * other moons use a simple circle above their planet's equator. Its start and
+   * period are fitted to JPL Horizons from 1900 to 2050. The largest direction
+   * error is 0.1 degrees for Charon, 3.4 for Titan and 23 for Triton.
+   *
+   * The spin applies to the VISUAL mesh only — never the outer rig, which
+   * hosts the camera (a spinning camera parent would orbit the view around
+   * the body every frame).
    * @param elapsedTime - number of seconds elapsed.
    */
   tick = (elapsedTime: number) => {
-    const rotation = this.getRotation(elapsedTime);
-
-    if (this.hasElements) {
-      heliocentricSceneAU(
-        this.name,
-        daysSinceJ2000FromElapsed(elapsedTime),
-        helioScratch
-      );
-      this.mesh.position.copy(helioScratch).multiplyScalar(this.orbitUnitScale);
-    } else {
-      // Circular rotation around the orbit (moons, stylised dwarfs).
-      const orbitRotation = this.getOrbitRotation(elapsedTime);
-      const orbit = orbitRotation + this.rng;
-      this.mesh.position.x = Math.sin(orbit) * this.activeDistance;
-      this.mesh.position.z = Math.cos(orbit) * this.activeDistance;
-    }
-
-    // Day/night spin on the VISUAL mesh only — see the `mesh` doc comment.
-    if (this.type === "ring") {
-      this.spinMesh.rotation.z = rotation;
-    } else {
-      this.spinMesh.rotation.y = rotation;
-    }
+    const days = daysSinceJ2000FromElapsed(elapsedTime);
+    this.updatePosition(elapsedTime, days);
+    this.updateRotation(elapsedTime, days);
 
     // City-lights shader: track the sun direction in world space (the
     // planet moves along its orbit, so the terminator rotates too).
@@ -514,6 +543,79 @@ export class PlanetaryObject {
       this.nightUniforms.uSunDir.value.copy(nightSunScratch).multiplyScalar(-1);
     }
   };
+
+  private updatePosition(elapsedTime: number, days: number): void {
+    if (this.hasElements) {
+      heliocentricSceneAU(this.name, days, helioScratch);
+      this.mesh.position.copy(helioScratch).multiplyScalar(this.orbitUnitScale);
+    } else if (this.moonOrbit) {
+      this.updateMoonOrbit(this.moonOrbit, days);
+    } else {
+      const orbit = this.getOrbitRotation(elapsedTime) + this.orbitStart;
+      this.mesh.position.x = Math.sin(orbit) * this.activeDistance;
+      this.mesh.position.z = Math.cos(orbit) * this.activeDistance;
+    }
+  }
+
+  /** Place a moon, its ring and the eclipse shadow from its real orbit. */
+  private updateMoonOrbit(orbit: MoonOrbit, days: number): void {
+    orbit.update(days);
+    // The planet's rig is tilted, so take that tilt back out.
+    parentInverse.copy(this.mesh.parent!.quaternion).invert();
+    const unitsPerKm = this.activeDistance / this.distanceKm;
+    this.mesh.position
+      .copy(orbit.position)
+      .applyQuaternion(parentInverse)
+      .multiplyScalar(unitsPerKm);
+
+    if (this.path) {
+      // The ring geometry is a unit circle with its start on +Z.
+      axisX.copy(orbit.minor).applyQuaternion(parentInverse).multiplyScalar(unitsPerKm);
+      axisY.copy(orbit.normal).applyQuaternion(parentInverse);
+      axisZ.copy(orbit.major).applyQuaternion(parentInverse).multiplyScalar(unitsPerKm);
+      this.path.matrix.makeBasis(axisX, axisY, axisZ);
+      axisX.copy(orbit.centre).applyQuaternion(parentInverse).multiplyScalar(unitsPerKm);
+      this.path.matrix.setPosition(axisX);
+      this.path.matrixWorldNeedsUpdate = true;
+    }
+
+    if (this.eclipseShadow) {
+      const earth = this.mesh.parent!.userData.object as PlanetaryObject;
+      heliocentricSceneAU("Earth", days, sunScratch);
+      sunScratch.multiplyScalar(-AU_KM);
+      earth.eclipseShadow?.update(sunScratch, orbit.position);
+      sunScratch.sub(orbit.position);
+      this.eclipseShadow.update(sunScratch, bodyScratch.copy(orbit.position).negate());
+    }
+  }
+
+  private updateRotation(elapsedTime: number, days: number): void {
+    if (this.type === "ring") return;
+
+    if (this.axis) {
+      this.axis.update(days);
+      const spin = this.axis.spin(days);
+      if (this.type === "star") {
+        this.spinMesh.quaternion
+          .copy(this.axis.rig)
+          .multiply(spinQuaternion.setFromAxisAngle(UP_AXIS, spin));
+        return;
+      }
+      this.mesh.quaternion.copy(this.axis.rig);
+      if (this.type === "moon") {
+        this.mesh.quaternion.premultiply(
+          parentInverse.copy(this.mesh.parent!.quaternion).invert()
+        );
+      }
+      this.spinMesh.rotation.y = spin;
+    } else if (this.type === "moon") {
+      // Large moons always keep the same side toward their planet.
+      const { x, z } = this.mesh.position;
+      this.spinMesh.rotation.y = Math.atan2(z, -x);
+    } else {
+      this.spinMesh.rotation.y = this.getRotation(elapsedTime);
+    }
+  }
 
   /**
    * @returns the minimum orbital control camera distance allowed.

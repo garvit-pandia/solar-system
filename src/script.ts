@@ -17,7 +17,12 @@ import {
   TRUE_SCALE_VIEW_RANGE,
 } from "./setup/solar-system";
 import type { ScaleSnapshot } from "./setup/solar-system";
-import { initialElapsedTime, simDateMsFromElapsed } from "./setup/ephemeris";
+import {
+  initialElapsedTime,
+  simDateMsFromElapsed,
+  MIN_ELAPSED,
+  MAX_ELAPSED,
+} from "./setup/ephemeris";
 import { enableKTX2 } from "./setup/textures";
 import {
   createGUI,
@@ -765,10 +770,8 @@ const timeTravel = new TimeTravel({
   },
 });
 
-// Observatory events — alignments, conjunctions, eclipses over the real
-// positions; "View" reuses the palette's select flow.
+// Alignments, conjunctions and eclipses. "View" flies to the body.
 const eventScanner = new EventScanner({
-  solarSystem,
   getElapsed: () => elapsedTime,
   onSelect: (name) => {
     if (fps.active) fps.exit();
@@ -843,7 +846,14 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   const dt = Math.min(timer.getDelta(), 0.1);
   // Pausing stops the simulation only. The camera, transitions and fades
   // keep running on dt.
-  if (options.clock) elapsedTime += dt * simRate();
+  if (options.clock) {
+    const next = elapsedTime + dt * simRate();
+    elapsedTime = Math.min(MAX_ELAPSED, Math.max(MIN_ELAPSED, next));
+    if (elapsedTime !== next) {
+      options.clock = false;
+      showToast("Paused. Planet positions are only accurate from 1800 to 2050", 5000);
+    }
+  }
 
   // Smooth ambient transitions toward the current target (toolbar preset
   // or GUI slider).

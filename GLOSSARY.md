@@ -12,6 +12,20 @@ _Avoid_: Real scale, realistic mode
 The scale where directions are real, but sizes and distances are squeezed so that everything fits on the screen.
 _Avoid_: View mode, stylised mode, normal mode
 
+## Sky events
+
+**Alignment**:
+Three or more planets within 5° of each other as seen from the Sun.
+_Avoid_: Planet parade, line-up
+
+**Conjunction**:
+Two planets less than 1° apart in Earth's sky.
+_Avoid_: Close approach, meeting
+
+**Eclipse**:
+A real solar or lunar eclipse, at the date and time it happens.
+_Avoid_: Occultation, transit
+
 ## Camera states
 
 **Focus**:

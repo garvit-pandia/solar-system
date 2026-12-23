@@ -9,6 +9,12 @@ const formatDistance = (body: Body): string => {
   return body.distanceAU ? `${body.distanceAU.toLocaleString()} AU` : "—";
 };
 
+/** New moons are still being found around the giant planets, so date those. */
+const formatMoons = (body: Body): string => {
+  if (body.moons === undefined) return "—";
+  return body.moons > 10 ? `${body.moons} (Dec 2026)` : String(body.moons);
+};
+
 export class InfoPanel {
   private element: HTMLElement;
   private nameEl: HTMLElement;
@@ -23,6 +29,7 @@ export class InfoPanel {
   private whyEl: HTMLElement;
   private missionEl: HTMLElement;
   private factEl: HTMLElement;
+  private noteEl: HTMLElement;
   isOpen = false;
 
   constructor() {
@@ -39,6 +46,7 @@ export class InfoPanel {
     this.whyEl = document.getElementById("info-why") as HTMLElement;
     this.missionEl = document.getElementById("info-mission") as HTMLElement;
     this.factEl = document.getElementById("info-fact") as HTMLElement;
+    this.noteEl = document.getElementById("info-note") as HTMLElement;
 
     document
       .getElementById("btn-info-close")
@@ -64,13 +72,19 @@ export class InfoPanel {
     this.gravityEl.textContent = body.gravity
       ? body.gravity.toLocaleString() + " m/s²"
       : "—";
-    this.moonsEl.textContent = String(body.moons ?? "—");
+    this.moonsEl.textContent = formatMoons(body);
     this.distanceEl.textContent = formatDistance(body);
     this.compositionEl.textContent = body.composition ?? "—";
     this.whyEl.textContent = body.whyMatters ?? "—";
     this.missionEl.textContent = body.mission ?? "—";
     this.factEl.textContent = body.funFact ?? "";
     this.factEl.style.display = body.funFact ? "block" : "none";
+    const notes = [
+      body.approximate && "Position approximate.",
+      body.imaginedSurface && "Surface is an artist's impression.",
+    ].filter(Boolean);
+    this.noteEl.textContent = notes.join(" ");
+    this.noteEl.style.display = notes.length ? "block" : "none";
     this.element.classList.add("visible");
     this.isOpen = true;
   }

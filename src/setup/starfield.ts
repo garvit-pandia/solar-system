@@ -1,35 +1,7 @@
 import * as THREE from "three";
+import { skyDirection } from "./frames";
 
 const STAR_COUNT = 10000;
-
-/**
- * Real-sky constants. The star catalog (static/data/stars.json, generated
- * from the HYG database by scripts/build-stars.mjs) and the constellation
- * lines are equatorial (RA/Dec); the sim runs in the ecliptic frame, so
- * directions rotate by the obliquity and then map into the scene frame —
- * the exact same mapping ephemeris.ts uses for planet positions, which is
- * what makes constellations line up with the real planetary positions.
- */
-const OBLIQUITY = 23.4393 * (Math.PI / 180);
-const COS_EPS = Math.cos(OBLIQUITY);
-const SIN_EPS = Math.sin(OBLIQUITY);
-
-/** RA/Dec in degrees to a unit direction in the scene frame. */
-export const skyDirection = (
-  raDeg: number,
-  decDeg: number,
-  out: THREE.Vector3
-): THREE.Vector3 => {
-  const ra = raDeg * (Math.PI / 180);
-  const dec = decDeg * (Math.PI / 180);
-  const xEq = Math.cos(dec) * Math.cos(ra);
-  const yEq = Math.sin(dec);
-  const zEq = Math.cos(dec) * Math.sin(ra);
-  const yE = yEq * COS_EPS + zEq * SIN_EPS;
-  const zE = -yEq * SIN_EPS + zEq * COS_EPS;
-  // Ecliptic → scene (Y up): (x, z, −y).
-  return out.set(xEq, zE, -yE);
-};
 
 interface StarRecord {
   ra: number;

@@ -23,3 +23,16 @@ describe("planet positions against JPL Horizons", () => {
     });
   }
 });
+
+describe("dwarf planet positions against JPL Horizons", () => {
+  for (const [name, rows] of Object.entries(horizons.dwarfPlanets)) {
+    it(`${name} is within 0.6 degrees from 1800 to 2050`, () => {
+      const actual = new THREE.Vector3();
+      for (const [jd, ...xyz] of rows) {
+        heliocentricSceneAU(name, jd - J2000_JD, actual);
+        const degrees = THREE.MathUtils.radToDeg(actual.angleTo(toScene(xyz)));
+        expect(degrees, `${name} at JD ${jd}`).toBeLessThan(0.6);
+      }
+    });
+  }
+});
