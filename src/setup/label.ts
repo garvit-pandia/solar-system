@@ -4,8 +4,9 @@ import { LAYERS } from "../constants";
 
 export interface PointOfInterest {
   name: string;
-  y: number;
-  z: number;
+  /** Latitude and east longitude on the body, in degrees. */
+  lat: number;
+  lon: number;
   type?: string;
 }
 
@@ -22,8 +23,13 @@ export class Label {
    * @constructor
    * @param parent - Parent object for the labels.
    * @param radius - Distance between parent centre and label positions.
+   * @param mapCentre - East longitude at the middle of the body's map.
    */
-  constructor(parent: THREE.Object3D, radius: number) {
+  constructor(
+    parent: THREE.Object3D,
+    radius: number,
+    private readonly mapCentre = 0
+  ) {
     this.parent = parent;
     this.radius = radius;
     this.elements = [];
@@ -56,8 +62,7 @@ export class Label {
     label.layers.set(LAYERS.POILabel);
     label.layers.disable(LAYERS.POILabel);
 
-    const labelPosition = this.rotateLabel(poi.y, poi.z).toArray();
-    label.position.set(...labelPosition);
+    this.placeLabel(label.position, poi);
 
     this.parent.add(label);
     this.elements.push(label);
@@ -253,11 +258,14 @@ export class Label {
     });
   };
 
-  private rotateLabel = (y: number, z: number) => {
-    const vector = new THREE.Vector3(this.radius, 0, 0);
-    vector.applyAxisAngle(new THREE.Vector3(0, 1, 0), y);
-    vector.applyAxisAngle(new THREE.Vector3(0, 0, 1), z);
-    return vector;
+  private placeLabel = (out: THREE.Vector3, { lat, lon }: PointOfInterest) => {
+    const { degToRad } = THREE.MathUtils;
+    // The middle of the map is on local +X, and east turns toward -Z.
+    out.setFromSphericalCoords(
+      this.radius,
+      degToRad(90 - lat),
+      degToRad(90 + lon - this.mapCentre)
+    );
   };
 
   private getRotationOpacity = (
@@ -271,7 +279,10 @@ export class Label {
     // normalised vectors (reused scratch vectors — runs for every POI label
     // every frame).
     const cameraVector = Label.tmpA.copy(camera.position).normalize();
-    const labelVector = Label.tmpB.copy(label.position).normalize();
+    const labelVector = Label.tmpB
+      .copy(label.position)
+      .applyQuaternion(this.parent.quaternion)
+      .normalize();
     const delta = Math.acos(cameraVector.dot(labelVector));
 
     if (delta > hideThreshold) {

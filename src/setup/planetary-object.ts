@@ -41,6 +41,8 @@ export interface Body {
   mission?: string;
   /** The position is a simple orbit, not the real one (shown on the card). */
   approximate?: boolean;
+  /** East longitude at the middle of the texture, in degrees. Default 0. */
+  mapCentre?: number;
   /** The surface texture is an artist's impression (shown on the card). */
   imaginedSurface?: boolean;
 }
@@ -173,6 +175,8 @@ export class PlanetaryObject {
    */
   spinMesh: THREE.Mesh;
   path?: THREE.Line;
+  /** East longitude at the middle of the texture, in degrees. */
+  private readonly mapCentreDegrees: number;
   /** Where a simple circular orbit starts at J2000, in radians. */
   readonly orbitStart: number;
   map!: THREE.Texture;
@@ -304,6 +308,7 @@ export class PlanetaryObject {
       this.spinMesh.add(this.createRimShell(rim));
     }
 
+    this.mapCentreDegrees = body.mapCentre ?? 0;
     this.initLabels(body.labels);
 
     const geometry = this.spinMesh.geometry as
@@ -339,7 +344,7 @@ export class PlanetaryObject {
    * @param labels - List of labels to display.
    */
   private initLabels = (labels?: PointOfInterest[]) => {
-    this.labels = new Label(this.spinMesh, this.radius);
+    this.labels = new Label(this.spinMesh, this.radius, this.mapCentreDegrees);
 
     if (labels) {
       labels.forEach((poi) => {
@@ -591,10 +596,11 @@ export class PlanetaryObject {
 
   private updateRotation(elapsedTime: number, days: number): void {
     if (this.type === "ring") return;
+    const mapCentre = degreesToRadians(this.mapCentreDegrees);
 
     if (this.axis) {
       this.axis.update(days);
-      const spin = this.axis.spin(days);
+      const spin = this.axis.spin(days) + mapCentre;
       if (this.type === "star") {
         this.spinMesh.quaternion
           .copy(this.axis.rig)
@@ -611,7 +617,7 @@ export class PlanetaryObject {
     } else if (this.type === "moon") {
       // Large moons always keep the same side toward their planet.
       const { x, z } = this.mesh.position;
-      this.spinMesh.rotation.y = Math.atan2(z, -x);
+      this.spinMesh.rotation.y = Math.atan2(z, -x) + mapCentre;
     } else {
       this.spinMesh.rotation.y = this.getRotation(elapsedTime);
     }

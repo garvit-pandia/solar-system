@@ -43,3 +43,18 @@ test("cards say when a position or a surface is not the real one", async ({ page
   await open("Mars");
   await expect(note).toBeHidden();
 });
+
+test("Apollo 11 is on the side of the Moon that faces Earth", async ({ page }) => {
+  const degrees = await page.evaluate(() => {
+    const { solarSystem, THREE } = (window as any).__solar;
+    const moon = solarSystem.Moon;
+    const centre = moon.mesh.getWorldPosition(new THREE.Vector3());
+    const toEarth = solarSystem.Earth.mesh.getWorldPosition(new THREE.Vector3()).sub(centre);
+    const site = moon.labels.elements[0].getWorldPosition(new THREE.Vector3()).sub(centre);
+    return THREE.MathUtils.radToDeg(toEarth.angleTo(site));
+  });
+  // The landing site is 23.5 degrees from the middle of the near side, and the
+  // Moon rocks by up to 8 degrees.
+  expect(degrees).toBeGreaterThan(14);
+  expect(degrees).toBeLessThan(33);
+});

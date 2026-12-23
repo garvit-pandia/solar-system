@@ -1,7 +1,7 @@
 # STATUS — Correct astronomy (2026-12-23)
 
 State: everything on screen follows real data, or its card says that it does
-not. Typecheck, lint, 48 unit tests, 17 browser tests and the build pass.
+not. Typecheck, lint, 48 unit tests, 18 browser tests and the build pass.
 
 - **Star sky**: stars and constellations now sit in the same frame as the
   planets. They were rotated by the tilt of Earth's axis before.
@@ -17,6 +17,11 @@ not. Typecheck, lint, 48 unit tests, 17 browser tests and the build pass.
   eclipses, in the right place (`src/setup/eclipse-shadow.ts`).
 - **Sky events**: new rules and real dates (`src/setup/sky-events.ts`). An event
   can be announced again after it ends.
+- **Surface maps**: the compressed maps were drawn upside down, Earth's
+  included. They are the right way up now, and each map's own centre longitude
+  is taken into account (`mapCentre` in `planets.json`).
+- **Place labels**: they use real latitude and longitude, and fade when the
+  place turns away from the camera.
 - **Clock**: it stops at the ends of 1800 to 2050, where positions stop being
   accurate.
 
