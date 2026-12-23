@@ -1,3 +1,39 @@
+# STATUS — New interface (2026-12-23)
+
+State: the interface has a new layout, typeface and set of controls. No function
+was removed.
+
+- **Layout**: every panel is fixed to an edge of the window. Tools are a column
+  on the left, one strip along the bottom holds the date, the focused body and
+  the live readings, settings open at the top right and the facts card at the
+  bottom left. On phones the tools are a row under the strip.
+- **Look**: flat ink, white and grey, so the planets are the only colour. No
+  blur, glow, pills or capitals. Tokens are in `src/styles/tokens.scss`.
+- **Type**: Barlow, served from `static/fonts/`. The page no longer calls Google
+  Fonts.
+- **Settings**: grouped into Time, View and Show, with switches and a close
+  button.
+- **Quiz**: opens at the right edge, so the planets can be clicked as answers.
+- **Help**: rewritten as terms and descriptions, without the repeated parts.
+
+## Getting around
+
+- **Opening view**: the camera orbits the Sun, so dragging and scrolling keep
+  the system in view. It used to turn on the spot.
+- **Travel**: arrows, search, number keys, clicks, event messages and the tour
+  all call `goTo()` in `script.ts`. The camera flies there (`setup/flight.ts`)
+  and the card always matches the body.
+- **Solar System view**: a button, the Home key, the arrows, or scrolling far out from
+  a planet lead back to the opening view.
+- **Names** beside planets and moons (`setup/body-names.ts`). Clicking one flies
+  there. The Labels button hides them.
+- **Zoom** glides, and the view is centred in the space the panels leave free.
+- **Constellations** start switched off.
+- **Motion trails** are cleared when the scale changes. They used to leave
+  straight lines from the Sun.
+
+---
+
 # STATUS — Correct astronomy (2026-12-23)
 
 State: everything on screen follows real data, or its card says that it does

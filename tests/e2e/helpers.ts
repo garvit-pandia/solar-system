@@ -19,7 +19,7 @@ export const startApp = async (page: Page): Promise<void> => {
     { timeout: 45_000 }
   );
   await page.locator("#loading").click();
-  await page.waitForFunction(() => (window as any).__solar?.getDetached());
+  await page.locator("#loading").waitFor({ state: "hidden" });
 };
 
 /** Distance from the camera to the Sun's centre, in scene units. */

@@ -106,16 +106,16 @@ export class TimeTravel {
     // appending seconds + Z (the whole app runs on the UTC clock).
     const ms = Date.parse(`${input.value}:00Z`);
     if (Number.isNaN(ms)) {
-      showToast("Invalid date");
+      showToast("That is not a valid date");
       return;
     }
     const year = new Date(ms).getUTCFullYear();
     if (year < MIN_YEAR || year > MAX_YEAR) {
-      showToast(`Valid range ${MIN_YEAR}–${MAX_YEAR}`);
+      showToast(`Pick a date from ${MIN_YEAR} to ${MAX_YEAR}`);
       return;
     }
     this.setElapsed(elapsedFromSimDateMs(ms));
-    showToast(`Sim date → ${input.value.replace("T", " ")} UTC`);
+    showToast(`Date set to ${input.value.replace("T", " ")} UTC`);
     this.close();
   };
 }

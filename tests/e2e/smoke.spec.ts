@@ -13,7 +13,8 @@ test("the page loads, starts and logs no errors", async ({ page }) => {
   });
   // On a slow machine the app closes this screen by itself after 30 seconds.
   await page.evaluate(() => document.getElementById("loading")!.click());
-  await expect(page.locator("#loading")).toBeHidden();
+  // Sending all the maps to a software renderer can block the page for a while.
+  await expect(page.locator("#loading")).toBeHidden({ timeout: 25_000 });
   await expect(page.locator("#sim-date")).toContainText("UTC");
   expect(problems).toEqual([]);
 

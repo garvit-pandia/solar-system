@@ -21,7 +21,7 @@ test("pinching zooms the opening view and does not select a body", async ({ page
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect.poll(() => cameraToSun(page)).toBeLessThan(start * 0.7);
-  await expect(page.locator(".caption p")).toHaveText("Free Look");
+  await expect(page.locator(".caption p")).toHaveText("Solar System");
 });
 
 test("tapping near a small planet opens its card", async ({ page }) => {
@@ -34,7 +34,7 @@ test("tapping near a small planet opens its card", async ({ page }) => {
     };
     const all = Object.values(solarSystem).filter((b: any) => b.type !== "ring").map(at);
     return all.find((p) =>
-      p.z < 1 && p.x > 80 && p.x < innerWidth - 30 && p.y > 160 && p.y < innerHeight - 90 &&
+      p.z < 1 && p.x > 30 && p.x < innerWidth - 30 && p.y > 60 && p.y < innerHeight - 130 &&
       p.name !== "Sun" &&
       all.every((o) => o === p || o.z > 1 || Math.hypot(o.x - p.x, o.y - p.y) > 45)
     );
@@ -50,4 +50,12 @@ test("Free Roam is hidden, while search, tour and quiz stay", async ({ page }) =
   for (const id of ["#btn-search", "#btn-tour", "#btn-quiz"]) {
     await expect(page.locator(id)).toBeVisible();
   }
+});
+
+test("the tools and the strip sit at the bottom and leave the scene clear", async ({ page }) => {
+  const tools = (await page.locator(".toolbar").boundingBox())!;
+  const strip = (await page.locator(".strip").boundingBox())!;
+  expect(tools.y + tools.height).toBe(780);
+  expect(strip.y + strip.height).toBe(tools.y);
+  expect(strip.y).toBeGreaterThan(660);
 });

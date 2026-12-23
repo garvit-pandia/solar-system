@@ -8,107 +8,74 @@
     />
     <meta
       name="description"
-      content="An interactive 3D model of the solar system — orbit the planets, fly in first person, run the cinematic tour and explore real NASA data at true scale."
+      content="An interactive 3D model of the solar system. Orbit the planets, fly in first person, run the cinematic tour and explore real NASA data at true scale."
     />
-    <meta name="theme-color" content="#04050c" />
+    <meta name="theme-color" content="#121315" />
     <meta name="color-scheme" content="dark" />
     <title>Solar System Model</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Trispace:wght@200;500;800&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href="/fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./style.scss" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   </head>
   <body>
-    <div id="bezel"></div>
     <div id="loading">
       <div id="welcome">
         <h1>Solar System Model</h1>
-        <p>
-          <span id="createdBy">created by</span>
-          <span id="name">Garvit</span>
-        </p>
+        <p><span id="createdBy">created by</span> <span id="name">Garvit</span></p>
+        <div id="loader-track"><div id="loader-bar"></div></div>
         <div id="loader-progress">
-          <div id="loader-text">
-            Enter the system
-          </div>
-          <div id="loader-percentage">
-            0%
-          </div>
-        </div>
-        <div id="loader">
-          <div id="loader-circle">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 512 512"
-              style="enable-background: new 0 0 512 512"
-              xml:space="preserve"
-            >
-              <circle style="fill: #fff5b1" cx="256" cy="256" r="153.921" />
-              <circle style="fill: #ffeb64" cx="256" cy="256" r="102.614" />
-              <path
-                d="M256 145.37c-61.002 0-110.63 49.629-110.63 110.63S194.998 366.63 256 366.63 366.63 317.002 366.63 256 317.002 145.37 256 145.37zm0 205.227c-52.161 0-94.597-42.436-94.597-94.597s42.436-94.597 94.597-94.597 94.597 42.436 94.597 94.597-42.436 94.597-94.597 94.597zM67.34 256a8.017 8.017 0 0 0-8.017-8.017H8.017a8.017 8.017 0 0 0 0 16.034h51.307A8.017 8.017 0 0 0 67.34 256zM147.539 353.123l-60.465 60.465a8.016 8.016 0 0 0 0 11.337 7.988 7.988 0 0 0 5.668 2.348 7.988 7.988 0 0 0 5.668-2.348l60.465-60.465a8.016 8.016 0 0 0 0-11.337 8.015 8.015 0 0 0-11.336 0zM413.589 87.074l-60.465 60.465a8.016 8.016 0 0 0 0 11.337 7.988 7.988 0 0 0 5.668 2.348 7.988 7.988 0 0 0 5.668-2.348l60.465-60.465a8.016 8.016 0 0 0 0-11.337 8.013 8.013 0 0 0-11.336 0zM393.353 256a8.017 8.017 0 0 0 8.017 8.017h17.102a8.017 8.017 0 0 0 0-16.034H401.37a8.017 8.017 0 0 0-8.017 8.017zM118.647 256a8.017 8.017 0 0 0-8.017-8.017H93.528a8.017 8.017 0 0 0 0 16.034h17.102a8.017 8.017 0 0 0 8.017-8.017zM503.983 247.983h-51.307a8.017 8.017 0 0 0 0 16.034h51.307a8.017 8.017 0 0 0 0-16.034zM256 118.647a8.017 8.017 0 0 0 8.017-8.017V93.528a8.017 8.017 0 0 0-16.034 0v17.102a8.017 8.017 0 0 0 8.017 8.017zM256 67.34a8.017 8.017 0 0 0 8.017-8.017V8.017a8.017 8.017 0 0 0-16.034 0v51.307A8.017 8.017 0 0 0 256 67.34zM256 393.353a8.017 8.017 0 0 0-8.017 8.017v17.102a8.017 8.017 0 0 0 16.034 0V401.37a8.017 8.017 0 0 0-8.017-8.017zM256 444.66a8.017 8.017 0 0 0-8.017 8.017v51.307a8.017 8.017 0 0 0 16.034 0v-51.307A8.017 8.017 0 0 0 256 444.66zM147.539 158.877a7.988 7.988 0 0 0 5.668 2.348 7.988 7.988 0 0 0 5.668-2.348 8.016 8.016 0 0 0 0-11.337L98.411 87.074a8.014 8.014 0 0 0-11.337 0 8.016 8.016 0 0 0 0 11.337l60.465 60.466zM364.461 353.123a8.016 8.016 0 0 0-11.337 0 8.016 8.016 0 0 0 0 11.337l60.465 60.465c1.565 1.566 3.617 2.348 5.668 2.348s4.103-.782 5.668-2.348a8.016 8.016 0 0 0 0-11.337l-60.464-60.465zM105.898 326.194a8 8 0 0 0 3.065-.612l15.8-6.545a8.016 8.016 0 1 0-6.135-14.813l-15.8 6.545a8.016 8.016 0 0 0-4.339 10.474 8.017 8.017 0 0 0 7.409 4.951zM71.227 323.858l-15.8 6.545a8.016 8.016 0 1 0 6.136 14.813l15.8-6.545a8.016 8.016 0 1 0-6.136-14.813zM437.709 188.754a8.018 8.018 0 0 0 3.065-.611l15.8-6.545a8.017 8.017 0 0 0-6.135-14.813l-15.8 6.545a8.016 8.016 0 0 0-4.339 10.474 8.016 8.016 0 0 0 7.409 4.95zM403.037 186.418l-15.8 6.545a8.016 8.016 0 0 0-4.339 10.474 8.018 8.018 0 0 0 10.475 4.339l15.8-6.545a8.018 8.018 0 0 0-6.136-14.813zM186.418 108.963l6.545 15.8a8.02 8.02 0 0 0 7.41 4.951 8.016 8.016 0 0 0 7.404-11.086l-6.545-15.8a8.015 8.015 0 0 0-10.474-4.339 8.016 8.016 0 0 0-4.34 10.474zM173.329 77.362a8.019 8.019 0 0 0 10.475 4.339 8.016 8.016 0 0 0 4.339-10.474l-6.545-15.8a8.017 8.017 0 0 0-14.813 6.135l6.544 15.8zM338.671 434.638a8.016 8.016 0 0 0-10.474-4.339 8.016 8.016 0 0 0-4.339 10.474l6.545 15.8a8.02 8.02 0 0 0 7.41 4.951 8.016 8.016 0 0 0 7.404-11.086l-6.546-15.8zM325.582 403.037l-6.545-15.8a8.017 8.017 0 0 0-14.813 6.135l6.545 15.8a8.019 8.019 0 0 0 10.475 4.339 8.017 8.017 0 0 0 4.338-10.474zM124.764 192.963l-15.8-6.545a8.016 8.016 0 0 0-10.474 4.339 8.016 8.016 0 0 0 4.339 10.474l15.8 6.545a7.985 7.985 0 0 0 3.065.612 8.02 8.02 0 0 0 7.41-4.951 8.019 8.019 0 0 0-4.34-10.474zM77.362 173.329l-15.8-6.545c-4.092-1.694-8.78.248-10.474 4.339s.248 8.78 4.339 10.474l15.8 6.545a8.02 8.02 0 0 0 10.475-4.34 8.016 8.016 0 0 0-4.34-10.473zM456.574 330.402l-15.8-6.545a8.016 8.016 0 0 0-10.474 4.34 8.016 8.016 0 0 0 4.339 10.474l15.8 6.545a7.989 7.989 0 0 0 3.065.612 8.02 8.02 0 0 0 7.41-4.951 8.02 8.02 0 0 0-4.34-10.475zM387.236 319.037l15.8 6.545a7.985 7.985 0 0 0 3.065.612 8.02 8.02 0 0 0 7.41-4.951 8.016 8.016 0 0 0-4.339-10.474l-15.8-6.545a8.017 8.017 0 0 0-6.136 14.813zM308.563 129.102a7.985 7.985 0 0 0 3.065.612 8.02 8.02 0 0 0 7.41-4.951l6.545-15.8a8.016 8.016 0 0 0-4.339-10.474 8.015 8.015 0 0 0-10.474 4.339l-6.545 15.8a8.015 8.015 0 0 0 4.338 10.474zM328.196 81.701a8.019 8.019 0 0 0 10.475-4.339l6.545-15.8a8.016 8.016 0 1 0-14.813-6.135l-6.545 15.8a8.017 8.017 0 0 0 4.338 10.474zM183.804 430.299a8.016 8.016 0 0 0-10.474 4.339l-6.545 15.8a8.016 8.016 0 0 0 7.404 11.086 8.02 8.02 0 0 0 7.41-4.951l6.545-15.8a8.02 8.02 0 0 0-4.34-10.474zM203.437 382.898a8.015 8.015 0 0 0-10.474 4.339l-6.545 15.8a8.016 8.016 0 0 0 7.404 11.086 8.02 8.02 0 0 0 7.41-4.951l6.545-15.8a8.017 8.017 0 0 0-4.34-10.474z"
-              />
-            </svg>
-          </div>
+          <div id="loader-text">Loading</div>
+          <div id="loader-percentage">0%</div>
         </div>
       </div>
     </div>
     <canvas class="webgl"></canvas>
     <div id="vignette" aria-hidden="true"></div>
     <div class="toolbar" role="toolbar" aria-label="Controls" aria-orientation="vertical">
-      <button id="btn-rail-toggle" class="tool-btn rail-toggle" aria-label="Expand tool names" aria-expanded="false" data-tooltip="Expand tool names">
-        <svg viewBox="0 0 24 24" class="chevron"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>
-        <span class="tool-label">Hide Names</span>
-      </button>
+      <button id="btn-overview" class="tool-btn" aria-label="Solar System" data-tooltip="Solar System (Home)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="tool-label">Solar System</span></button>
+      <button id="btn-search" class="tool-btn" aria-label="Search" data-tooltip="Search (Ctrl+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span class="tool-label">Search</span></button>
       <span class="toolbar-sep" aria-hidden="true"></span>
-      <button id="btn-search" class="tool-btn" aria-label="Search" data-tooltip="Search — Ctrl+K"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20.5 20.5-4.6-4.6"/></svg><span class="tool-label">Search</span></button>
+      <button id="btn-planet-paths" class="tool-btn is-toggle" aria-label="Planet orbits" aria-pressed="true" data-tooltip="Planet orbits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.341 6.484A10 10 0 0 1 10.266 21.85"/><path d="M3.659 17.516A10 10 0 0 1 13.74 2.152"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/></svg><span class="tool-label">Planet orbits</span></button>
+      <button id="btn-moon-paths" class="tool-btn is-toggle" aria-label="Moon orbits" aria-pressed="true" data-tooltip="Moon orbits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg><span class="tool-label">Moon orbits</span></button>
+      <button id="btn-ambient" class="tool-btn is-toggle" aria-label="Ambient light" aria-pressed="true" data-tooltip="Ambient light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1"/><path d="M12 20v1"/><path d="M3 12h1"/><path d="M20 12h1"/><path d="m18.364 5.636-.707.707"/><path d="m6.343 17.657-.707.707"/><path d="m5.636 5.636.707.707"/><path d="m17.657 17.657.707.707"/></svg><span class="tool-label">Ambient light</span></button>
+      <button id="btn-labels" class="tool-btn is-toggle" aria-label="Points of interest" aria-pressed="true" data-tooltip="Names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span class="tool-label">Labels</span></button>
       <span class="toolbar-sep" aria-hidden="true"></span>
-      <button id="btn-planet-paths" class="tool-btn" aria-label="Planet orbits" aria-pressed="true" data-tooltip="Planet orbit rings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><ellipse cx="12" cy="12" rx="9.3" ry="3.6"/></svg><span class="tool-label">Planet Orbits</span></button>
-      <button id="btn-moon-paths" class="tool-btn" aria-label="Moon orbits" aria-pressed="true" data-tooltip="Moon orbit rings"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="2.3"/><circle cx="17" cy="12" r="4.3"/><ellipse cx="17" cy="12" rx="2.9" ry="1.3"/></svg><span class="tool-label">Moon Orbits</span></button>
-      <button id="btn-ambient" class="tool-btn" aria-label="Ambient light" aria-pressed="true" data-tooltip="Ambient light — day / night"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><span class="tool-label">Ambient Light</span></button>
-      <button id="btn-labels" class="tool-btn" aria-label="Points of interest" aria-pressed="true" data-tooltip="Points of interest on planets"><svg viewBox="0 0 24 24"><path d="M12 21.2S5.6 16 5.6 10.9a6.4 6.4 0 0 1 12.8 0C18.4 16 12 21.2 12 21.2z"/><circle cx="12" cy="10.6" r="2.4"/></svg><span class="tool-label">Labels</span></button>
+      <button id="btn-fps" class="tool-btn" aria-label="Free roam" data-tooltip="Free Roam: fly with WASD and the mouse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/></svg><span class="tool-label">Free Roam</span></button>
+      <button id="btn-tour" class="tool-btn" aria-label="Cinematic tour" data-tooltip="Tour from the Sun to Neptune"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"/><circle cx="12" cy="12" r="10"/></svg><span class="tool-label">Tour</span></button>
+      <button id="btn-quiz" class="tool-btn" aria-label="Planet quiz" data-tooltip="Planet quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span class="tool-label">Quiz</span></button>
+      <button id="btn-cinematic" class="tool-btn" aria-label="Cinematic mode" aria-pressed="false" data-tooltip="Hide the controls (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12.296 3.464 3.02 3.956"/><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m6.18 5.276 3.1 3.899"/></svg><span class="tool-label">Cinematic</span></button>
+      <span class="toolbar-gap" aria-hidden="true"></span>
+      <button id="btn-settings" class="tool-btn" aria-label="Simulation settings" aria-expanded="false" data-tooltip="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg><span class="tool-label">Settings</span></button>
+      <button id="btn-help" class="tool-btn" aria-label="Help" data-tooltip="Help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></svg><span class="tool-label">Help</span></button>
+      <a id="btn-github" class="tool-btn" href="https://github.com/garvit-pandia" target="_blank" rel="noopener" aria-label="GitHub" data-tooltip="Garvit's GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg><span class="tool-label">GitHub</span></a>
       <span class="toolbar-sep" aria-hidden="true"></span>
-      <button id="btn-fps" class="tool-btn" aria-label="Free roam" data-tooltip="Free roam flight — WASD + mouse"><svg viewBox="0 0 24 24"><path d="M12.2 15.7c-3.2-1.2-5.1-4.2-4.6-8.1l3.2-3.6a9.6 9.6 0 0 1 8.5-1.6 9.6 9.6 0 0 1-1.6 8.5l-3.6 3.2c-1.3 1-2.9 1.6-3.9 1.6z"/><circle cx="14.9" cy="9.1" r="1.35"/><path d="M9.6 9.9 4.9 13.2l1.9.8-.8 2.3 2.3-.8.8 1.9 3.3-4.7"/></svg><span class="tool-label">Free Roam</span></button>
-      <button id="btn-tour" class="tool-btn" aria-label="Cinematic tour" data-tooltip="Cinematic tour — Sun to Neptune"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10.2 8.6v6.8l5.6-3.4z"/></svg><span class="tool-label">Tour</span></button>
-      <button id="btn-quiz" class="tool-btn" aria-label="Planet quiz" data-tooltip="Planet quiz"><svg viewBox="0 0 24 24"><path d="M9.2 17.2h5.6"/><path d="M10.2 20h3.6"/><path d="M12 3.2a6.2 6.2 0 0 0-3.7 11.2c.7.6 1.1 1.4 1.1 2.3h5.2c0-.9.4-1.7 1.1-2.3A6.2 6.2 0 0 0 12 3.2z"/></svg><span class="tool-label">Quiz</span></button>
-      <span class="toolbar-sep" aria-hidden="true"></span>
-      <button id="btn-cinematic" class="tool-btn" aria-label="Cinematic mode" aria-pressed="false" data-tooltip="Cinematic mode — hide UI (H)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span class="tool-label">Cinematic</span></button>
-      <span class="toolbar-sep" aria-hidden="true"></span>
-      <button id="btn-settings" class="tool-btn" aria-label="Simulation settings" data-tooltip="Simulation settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="tool-label">Settings</span></button>
-      <button id="btn-help" class="tool-btn" aria-label="Help" data-tooltip="Controls &amp; features"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.8 9.3a2.3 2.3 0 1 1 3.3 2.1c-.8.4-1.2 1-1.2 1.9"/><path d="M12 16.9h.01"/></svg><span class="tool-label">Help</span></button>
-      <a
-        id="btn-github"
-        class="tool-btn"
-        href="https://github.com/garvit-pandia"
-        target="_blank"
-        rel="noopener"
-        aria-label="GitHub"
-        data-tooltip="Garvit's GitHub"
-      ><svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg><span class="tool-label">GitHub</span></a>
+      <button id="btn-rail-toggle" class="tool-btn rail-toggle" aria-label="Expand menu" aria-expanded="false" data-tooltip="Expand menu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/></svg><span class="tool-label">Collapse menu</span></button>
     </div>
-    <div class="caption">
-      <button id="btn-previous" aria-label="Previous body" data-tooltip="Previous body">
-        <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-      </button>
-      <p>Sun</p>
-      <button id="btn-next" aria-label="Next body" data-tooltip="Next body">
-        <svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
-      </button>
+    <div class="strip">
+      <button id="sim-date" type="button" aria-haspopup="dialog" aria-controls="date-popover" data-tooltip="Jump to a date"></button>
+      <div class="caption">
+        <button id="btn-previous" aria-label="Previous body" data-tooltip="Previous body"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <p>Sun</p>
+        <button id="btn-next" aria-label="Next body" data-tooltip="Next body"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+      <div id="telemetry">
+        <div class="tel-item"><span class="tel-label">Distance</span><span class="tel-value" id="tel-dist"></span></div>
+        <div class="tel-item tel-extra"><span class="tel-label">Orbit speed</span><span class="tel-value" id="tel-vel"></span></div>
+        <div class="tel-item tel-wide"><span class="tel-label">Scale</span><span class="tel-value" id="tel-scale"></span></div>
+        <div class="tel-item"><span class="tel-label">Time rate</span><span class="tel-value" id="tel-rate"></span></div>
+        <div class="tel-item tel-wide"><span class="tel-label">Light travel</span><span class="tel-value" id="tel-light"></span></div>
+      </div>
     </div>
     <div id="info-panel">
       <div class="info-header">
         <h2 id="info-name">Earth</h2>
-        <button id="btn-info-close" aria-label="Close">✕</button>
+        <button id="btn-info-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="info-stats">
         <div class="info-row"><span>Radius</span><span id="info-radius"></span></div>
         <div class="info-row"><span>Day</span><span id="info-day"></span></div>
         <div class="info-row"><span>Year</span><span id="info-year"></span></div>
-        <div class="info-row"><span>Temp</span><span id="info-temp"></span></div>
+        <div class="info-row"><span>Temperature</span><span id="info-temp"></span></div>
         <div class="info-row"><span>Gravity</span><span id="info-gravity"></span></div>
         <div class="info-row"><span>Moons</span><span id="info-moons"></span></div>
         <div class="info-row"><span>Distance</span><span id="info-distance"></span></div>
@@ -124,11 +91,11 @@
       <h2>Welcome to the Solar System</h2>
       <p>
         Drag to look around, scroll or pinch to zoom. Take the quick tour to learn every
-        feature — or skip it and explore freely.
+        feature, or skip it and explore freely.
       </p>
       <div class="welcome-actions">
         <button id="btn-guide">Quick guide</button>
-        <button id="btn-guide2">Controls & features</button>
+        <button id="btn-guide2">Controls and features</button>
       </div>
     </div>
 
@@ -147,42 +114,25 @@
 
     <div id="tooltip"></div>
 
-    <div id="sim-date" title="Click to jump to any date"></div>
-    <div id="date-popover" hidden>
+    <div id="date-popover" role="dialog" aria-label="Jump to a date" hidden>
       <label class="date-label" for="date-input">Jump to date (UTC)</label>
       <input id="date-input" type="datetime-local" step="60" />
       <div class="date-actions">
         <button id="btn-date-now" class="date-btn">Now</button>
         <button id="btn-date-go" class="date-btn primary">Go</button>
       </div>
-      <p class="date-note">Planet positions accurate 1800–2050 · JPL elements</p>
-    </div>
-    <div id="telemetry">
-      <span class="tel-item"><span class="tel-label">Dist</span><span class="tel-value" id="tel-dist"></span></span>
-      <span class="tel-sep" aria-hidden="true"></span>
-      <span class="tel-item"><span class="tel-label">Vel</span><span class="tel-value" id="tel-vel"></span></span>
-      <span class="tel-sep" aria-hidden="true"></span>
-      <span class="tel-item"><span class="tel-label">Scale</span><span class="tel-value" id="tel-scale"></span></span>
-      <span class="tel-sep" aria-hidden="true"></span>
-      <span class="tel-item"><span class="tel-label">Rate</span><span class="tel-value" id="tel-rate"></span></span>
-      <span class="tel-sep" aria-hidden="true"></span>
-      <span class="tel-item"><span class="tel-label">Light</span><span class="tel-value" id="tel-light"></span></span>
+      <p class="date-note">Planet positions are accurate from 1800 to 2050 (JPL elements).</p>
     </div>
     <div id="planet-tooltip"></div>
 
     <div id="nav-palette" hidden>
       <div class="palette-card" role="dialog" aria-label="Search bodies">
         <div class="palette-input-wrap">
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="m15.6 14.3.9.9-1.3 1.3-.9-.9a5.9 5.9 0 1 1 1.3-1.3zm-3.4.9a4.1 4.1 0 1 0-4.1-4.1 4.1 4.1 0 0 0 4.1 4.1z"
-              fill="rgba(255,255,255,0.75)"
-            />
-          </svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
           <input
             id="palette-input"
             type="text"
-            placeholder="Search 23 bodies — try “plu”, “mar”, “titan”…"
+            placeholder="Search 23 planets, moons and more"
             autocomplete="off"
             spellcheck="false"
           />
@@ -190,88 +140,91 @@
         </div>
         <ul id="palette-results"></ul>
         <div class="palette-footer">
-          <span>↑ ↓ navigate</span>
-          <span>Enter — fly to</span>
-          <span>1–9 / 0 — jump to planets</span>
+          <span><kbd>↑</kbd> <kbd>↓</kbd> Move</span>
+          <span><kbd>Enter</kbd> Fly there</span>
+          <span><kbd>1</kbd> to <kbd>0</kbd> Jump to a planet any time</span>
         </div>
       </div>
     </div>
 
     <div id="fps-hint">
-      <span class="fps-title">Free Roam <span class="fps-dot" aria-hidden="true"></span> <span id="fps-speed-value"></span></span>
-      <span class="fps-keys">Click view to capture · WASD fly · Space / C rise &amp; sink · Shift boost · Scroll speed</span>
-      <span class="fps-exit">Esc releases · Esc again exits</span>
+      <span class="fps-title">Free Roam <span id="fps-speed-value"></span></span>
+      <span class="fps-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Fly <kbd>Space</kbd><kbd>C</kbd> Rise and sink <kbd>Shift</kbd> Boost <kbd>Scroll</kbd> Speed</span>
+      <span class="fps-exit"></span>
     </div>
 
     <div id="help-panel">
       <div class="help-card">
-        <button id="btn-help-close" class="skip" aria-label="Close help">✕</button>
-        <h2>Controls &amp; Features</h2>
+        <button id="btn-help-close" class="icon-btn" aria-label="Close help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <h2>Controls and features</h2>
 
         <section>
-          <h3>Camera &amp; navigation</h3>
-          <ul>
-            <li><b>Drag</b> — orbit the view around the focused body.</li>
-            <li><b>Scroll or pinch</b> — zoom in / out.</li>
-            <li><b>Click or tap a planet</b> — fly to it and open its facts card (click empty space to close).</li>
-            <li><b>Hover</b> — shows the body's name.</li>
-            <li><b>Search (Ctrl+K)</b> — fuzzy-jump to any of the 23 bodies, including the dwarf planets. Number keys <b>1–9/0</b> jump straight to the ten classic bodies.</li>
-            <li><b>‹ › buttons</b> — hop between planets.</li>
-            <li class="needs-keyboard"><b>Free Roam button</b> — first-person flight: click the view to capture the pointer, then WASD to move, Space/C up &amp; down, Shift boost, scroll to change speed. Esc releases the pointer; Esc again exits and the camera holds its pose. Exiting switches to Free Look, with no planet selected: drag to look, scroll to zoom. Re-entering free roam continues from the same spot. Click any planet to focus it again.</li>
-          </ul>
+          <h3>Move around</h3>
+          <dl>
+            <div><dt>Drag</dt><dd>Turn the view around the body in the middle.</dd></div>
+            <div><dt>Scroll or pinch</dt><dd>Zoom in and out.</dd></div>
+            <div><dt>Click or tap a planet</dt><dd>Fly to it and open its facts card. Click empty space to close the card.</dd></div>
+            <div><dt>Solar System, Home</dt><dd>Fly back to the view of all the planets. Scrolling far out from a planet does the same.</dd></div>
+            <div><dt>Hover</dt><dd>Shows the name of the body.</dd></div>
+            <div><dt>Arrows by the name</dt><dd>Fly to the previous or next body. The left and right arrow keys do the same.</dd></div>
+            <div><dt>Search, Ctrl+K</dt><dd>Find any of the 23 bodies, including the dwarf planets. The number keys 1 to 9 and 0 jump to the ten classic bodies.</dd></div>
+          </dl>
         </section>
 
         <section>
-          <h3>Simulation controls (gear button)</h3>
-          <ul>
-            <li><b>Ambient Intensity</b> — fine-grained fill-light slider (0–1). The toolbar Ambient button is its quick day/night preset.</li>
-            <li><b>Show Moons</b> — show or hide all moons.</li>
-            <li><b>Run</b> — pause / resume the simulation clock.</li>
-            <li><b>Speed Preset</b> — quick time speeds: ×0.125, ×1, ×10, ×100.</li>
-            <li><b>Reverse Time</b> — run the clock backwards.</li>
-            <li><b>Speed</b> — fine-grained speed slider (0.05× to 200×).</li>
-            <li><b>Motion Trails</b> — fading comet-tails behind every planet and dwarf planet.</li>
-            <li><b>Constellations</b> — the 88 IAU constellation figures drawn over the real naked-eye star sky (Hipparcos/HYG catalog), aligned with the planets' real positions.</li>
-            <li><b>True Scale</b> — real sizes <i>and</i> real distances (1 unit = Earth's radius). The Sun becomes 109× Earth and space becomes vast — use the planet buttons or clicks to travel.</li>
-            <li><b>Asteroid Belt</b> — the main belt between Mars and Jupiter.</li>
-            <li><b>Kuiper Belt</b> — the icy outer belt beyond Neptune (30–50 AU, home of Pluto, Makemake and Haumea).</li>
-          </ul>
+          <h3>Tools</h3>
+          <dl>
+            <div><dt>Planet orbits</dt><dd>The paths of the planets and dwarf planets around the Sun.</dd></div>
+            <div><dt>Moon orbits</dt><dd>The paths of the moons around their planets.</dd></div>
+            <div><dt>Ambient light</dt><dd>Switches the fill light between day and night. The slider in Settings gives finer control.</dd></div>
+            <div><dt>Labels</dt><dd>Names of the planets and moons, and of places on them.</dd></div>
+            <div class="needs-keyboard"><dt>Free Roam</dt><dd>First-person flight. Click the view to capture the pointer, then use WASD to move, Space and C to rise and sink, Shift to boost, and scroll to change speed. Esc releases the pointer and Esc again exits. The camera stays where you left it, in Free Look, with no planet selected. Drag to look and scroll to move. Click a planet or press an arrow to travel again.</dd></div>
+            <div><dt>Tour</dt><dd>A guided flight from the Sun to Neptune.</dd></div>
+            <div><dt>Quiz</dt><dd>Six questions. Pick an option, or click the planet in the scene.</dd></div>
+            <div><dt>Cinematic, H</dt><dd>Hides every control and adds letterbox bars. Two small buttons stay for screenshots and exit.</dd></div>
+            <div><dt>Screenshot, P</dt><dd>Saves the current view as a PNG, with or without cinematic mode.</dd></div>
+          </dl>
         </section>
 
         <section>
-          <h3>Toolbar buttons</h3>
-          <ul>
-            <li><b>Search</b> — fuzzy jump to any body (Ctrl+K; 1–9/0 jump to the classic planets).</li>
-            <li><b>Planet Orbits</b> — orbit rings of the planets &amp; dwarf planets around the Sun.</li>
-            <li><b>Moon Orbits</b> — orbit rings of the moons around their host planets (separate from the planet rings).</li>
-            <li><b>Ambient</b> — quick day / night fill-light preset (fine control lives in Settings → Ambient Intensity).</li>
-            <li class="needs-keyboard"><b>Free Roam</b> — first-person flight: click the view to capture the pointer, WASD to move, Space/C up &amp; down, Shift boost, scroll speed, Esc releases then exits. <i>Exiting leaves the camera in place — you are in Free Look, with no planet selected; re-entering continues from the same spot.</i></li>
-            <li><b>Tour</b> — cinematic flight Sun → Neptune.</li>
-            <li><b>Quiz</b> — 6 questions; pick an option below the question or click the planet in 3D.</li>
-            <li><b>Cinematic (H)</b> — fades out every UI layer and slides in letterbox bars for clean viewing; a small floating chip stays for screenshots and exit.</li>
-            <li><b>Screenshot (P)</b> — saves the current view as a PNG, with or without cinematic mode.</li>
-            <li><b>Settings</b> — the full simulation control panel.</li>
-            <li><b>Help</b> — this reference.</li>
-            <li><b>GitHub</b> — the author's profile.</li>
-          </ul>
+          <h3>Settings</h3>
+          <dl>
+            <div><dt>Run</dt><dd>Pause or resume the clock.</dd></div>
+            <div><dt>Reverse Time</dt><dd>Run the clock backwards.</dd></div>
+            <div><dt>Speed Preset</dt><dd>×0.125, ×1, ×10 or ×100.</dd></div>
+            <div><dt>Speed</dt><dd>Any speed from ×0.05 to ×200.</dd></div>
+            <div><dt>True Scale</dt><dd>Real sizes and real distances, where 1 unit is Earth's radius. The Sun becomes 109 times as wide as Earth and space becomes vast, so travel with the arrows, search or clicks.</dd></div>
+            <div><dt>Ambient Intensity</dt><dd>Brightness of the fill light, from 0 to 1.</dd></div>
+            <div><dt>Show Moons</dt><dd>Show or hide all moons.</dd></div>
+            <div><dt>Motion Trails</dt><dd>Fading trails behind every planet and dwarf planet.</dd></div>
+            <div><dt>Constellations</dt><dd>The 88 IAU constellation figures over the real naked-eye stars (Hipparcos and HYG catalogues), lined up with the real planet positions.</dd></div>
+            <div><dt>Asteroid Belt</dt><dd>The main belt between Mars and Jupiter.</dd></div>
+            <div><dt>Kuiper Belt</dt><dd>The icy outer belt beyond Neptune, 30 to 50 AU from the Sun. Pluto, Makemake and Haumea are there.</dd></div>
+          </dl>
         </section>
 
         <section>
-          <h3>Sim date</h3>
+          <h3>The bar at the bottom</h3>
+          <dl>
+            <div><dt>Date</dt><dd>The simulated date and time, in UTC. Click it to jump to any date from 1800 to 2050, or press Now to return to the present.</dd></div>
+            <div><dt>Distance</dt><dd>From the camera to the focused body.</dd></div>
+            <div><dt>Orbit speed</dt><dd>The body's average speed along its orbit.</dd></div>
+            <div><dt>Scale</dt><dd>How many kilometres one pixel covers at the focused body.</dd></div>
+            <div><dt>Time rate</dt><dd>How fast the clock runs. ×1 is 8 hours per real second.</dd></div>
+            <div><dt>Light travel</dt><dd>How long light takes to cross that distance.</dd></div>
+          </dl>
+        </section>
+
+        <section>
+          <h3>What is real</h3>
           <p>
-            Top-left HUD shows the simulated date. It starts at the real
-            current date — and the planets are placed at their REAL positions
-            for that instant (JPL Keplerian elements, accurate 1800–2050),
-            advancing 8 hours per real second at ×1 speed. <b>Click the date
-            chip</b> to jump to any date in the range — past or future — or
-            press "Now" to snap back to the present. Mercury's 7° tilt,
-            Pluto's 17° tilt and perihelion speed-ups (Kepler's 2nd law) are
-            all real. So are the poles and spin of the planets, and the positions
-            of the Moon, Charon and Jupiter's four large moons. Titan and Triton
-            keep simpler orbits, and their cards say so. Times are UTC.
-            The telemetry strip beneath shows live numbers: distance to the
-            focused body (AU/km), its mean orbital velocity, the on-screen
-            scale (1 px ≈ N km), the sim rate, and the light travel time from the focused body.
+            The clock starts at the current date, with the planets at their real
+            positions for that moment (JPL Keplerian elements, accurate from 1800
+            to 2050). Mercury's 7° tilt, Pluto's 17° tilt and the way planets
+            speed up near the Sun are real. So are the poles and spin of the
+            planets, and the positions of the Moon, Charon and Jupiter's four
+            large moons. Titan and Triton keep simpler orbits, and their cards
+            say so.
           </p>
         </section>
 
@@ -279,16 +232,16 @@
           <button id="btn-help-tour">Guided tour</button>
         </div>
         <footer>
-          Built by <a href="https://github.com/garvit-pandia" target="_blank" rel="noopener">Garvit</a> ·
-          data from NASA / JPL fact sheets ·
+          Built by <a href="https://github.com/garvit-pandia" target="_blank" rel="noopener">Garvit</a>.
+          Data from NASA and JPL fact sheets.
           <a id="credits-link" href="https://github.com/garvit-pandia/solar-system#credits" target="_blank" rel="noopener">Credits</a>
         </footer>
       </div>
     </div>
 
     <div id="quiz-card">
-      <button id="btn-quiz-close" class="skip" aria-label="Close quiz">✕</button>
-      <h2>Planet Quiz</h2>
+      <button id="btn-quiz-close" class="icon-btn" aria-label="Close quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <h2>Planet quiz</h2>
       <p id="quiz-question"></p>
       <div id="quiz-options"></div>
       <p id="quiz-feedback"></p>
@@ -313,8 +266,8 @@
     </div>
 
     <div id="cinematic-hud" hidden>
-      <button id="btn-screenshot" aria-label="Save screenshot" data-tooltip="Save PNG — P"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.2-1.8h5.2L15.8 6h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.4" r="3.3"/></svg></button>
-      <button id="btn-cinematic-exit" aria-label="Exit cinematic mode" data-tooltip="Exit — H"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button id="btn-screenshot" class="icon-btn" aria-label="Save screenshot" data-tooltip="Save a picture (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg></button>
+      <button id="btn-cinematic-exit" class="icon-btn" aria-label="Exit cinematic mode" data-tooltip="Exit (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
 
     <div id="app-toast" role="status"></div>
@@ -325,7 +278,7 @@
         <span id="event-body"></span>
       </div>
       <button id="btn-event-view" class="event-btn">View</button>
-      <button id="btn-event-close" class="event-btn ghost" aria-label="Dismiss event">✕</button>
+      <button id="btn-event-close" class="icon-btn" aria-label="Dismiss event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
 
     <script type="module" src="./script.ts"></script>

@@ -1,162 +1,139 @@
 @use "./tokens.scss" as *;
 
-/* ============================================================
-   Quiz card — glass console panel
-   ============================================================ */
+/* The quiz sits at the right edge, so the planets stay in view and can be
+   clicked as an answer. */
 
 #quiz-card {
   position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 30;
-  max-width: 340px;
-  padding: 1.4rem 1.5rem;
-  @extend %glass-panel;
-  background: $panel-bg-strong;
-  color: white;
-  font-family: $font;
+  right: 0;
+  bottom: var(--base-h);
+  z-index: 23;
+  display: none;
+  width: 336px;
+  max-height: calc(100vh - var(--base-h));
+  padding: 14px 16px 18px 20px;
+  overflow-y: auto;
+  background: $ink;
+
+  &.visible {
+    display: block;
+  }
 
   h2 {
-    font-size: 0.95rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: $accent-text;
-    margin-bottom: 0.6rem;
+    padding-right: 44px;
+    font-size: $size-l;
+    font-weight: 600;
+    line-height: 36px;
+  }
+
+  #btn-quiz-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
   }
 
   #quiz-question {
-    font-size: 0.82rem;
-    line-height: 1.5;
-    margin-bottom: 0.9rem;
-    color: $text-92;
+    margin: 8px 0 14px;
+    font-size: 1.0625rem;
+    line-height: 1.4;
   }
 
   #quiz-options {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 6px;
   }
 
   .quiz-option {
-    padding: 0.55rem 0.9rem;
-    border-radius: $radius-btn;
-    background: rgba(255, 255, 255, 0.06);
-    border: $hairline;
-    font-size: 0.78rem;
-    font-family: inherit;
-    letter-spacing: 0.03em;
-    text-align: center;
-    cursor: pointer;
-    color: $text-92;
-    transition: background 0.15s ease, border-color 0.15s ease;
+    @extend %btn;
+    justify-content: flex-start;
+    min-height: 42px;
+  }
 
-    &:hover {
-      background: rgba(255, 255, 255, 0.14);
-      border-color: rgba(255, 255, 255, 0.3);
-    }
-
-    &:focus-visible {
-      outline: 2px solid rgba($accent, 0.7);
-      outline-offset: 2px;
-    }
+  .quiz-option.correct-option,
+  .quiz-option.wrong-option {
+    transition: none;
   }
 
   .quiz-option.correct-option {
-    border-color: $accent;
-    background: rgba(255, 200, 80, 0.15);
-    color: $accent-text;
+    background: $good;
+    color: $ink;
   }
 
   .quiz-option.wrong-option {
-    border-color: $error;
-    background: rgba(255, 123, 114, 0.12);
-    color: #ffb4ad;
+    background: $bad;
+    color: $ink;
   }
 
   #quiz-feedback {
-    margin-top: 0.7rem;
-    font-size: 0.76rem;
-    min-height: 1.2em;
+    min-height: 1.4em;
+    margin-top: 12px;
+    font-size: $size-m;
+    font-weight: 500;
+    line-height: 1.4;
 
     &.correct {
-      color: $success;
+      color: $good;
     }
 
     &.wrong {
-      color: $error;
+      color: $bad;
     }
 
     &.hint {
-      color: $text-60;
+      color: $text-soft;
     }
   }
 
   #quiz-explanation {
-    margin-top: 0.3rem;
-    font-size: 0.7rem;
-    line-height: 1.45;
-    color: $text-60;
-    font-family: $font;
+    margin-top: 2px;
+    font-size: $size-m;
+    line-height: 1.4;
+    color: $text-soft;
   }
 
   .quiz-meta {
     display: flex;
     justify-content: space-between;
-    margin-top: 0.8rem;
-    font-size: 0.66rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: $text-55;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid $line;
+    font-size: $size-s;
+    color: $text-faint;
+    font-variant-numeric: tabular-nums;
   }
 
-  #btn-quiz-close {
-    position: absolute;
-    top: 0.6rem;
-    right: 0.7rem;
-    background: none;
-    border: none;
-    color: $text-45;
-    cursor: pointer;
-    font-size: 0.9rem;
-    transition: color 0.15s ease;
-
-    &:hover {
-      color: white;
-    }
+  #quiz-final-score {
+    margin-top: 6px;
+    font-size: $size-l;
+    font-weight: 500;
   }
 
-  #quiz-result {
-    text-align: center;
-
-    p {
-      font-size: 0.78rem;
-      margin: 0.3rem 0;
-      color: $text-92;
-    }
-
-    #quiz-best {
-      color: $text-60;
-    }
+  #quiz-best {
+    margin-top: 4px;
+    font-size: $size-m;
+    color: $text-soft;
   }
 
   .quiz-actions {
     display: flex;
-    gap: 0.6rem;
-    justify-content: center;
-    margin-top: 0.9rem;
+    gap: 8px;
+    margin-top: 18px;
 
     #btn-quiz-again {
-      @extend %primary-btn;
-      font-size: 0.7rem;
-      padding: 0.5rem 1rem;
+      @extend %btn-primary;
     }
 
     #btn-quiz-done {
-      @extend %glass-btn;
-      font-size: 0.7rem;
-      padding: 0.5rem 1rem;
+      @extend %btn;
     }
+  }
+}
+
+@media (max-width: 620px) {
+  #quiz-card {
+    left: 0;
+    width: auto;
+    max-height: 62vh;
   }
 }

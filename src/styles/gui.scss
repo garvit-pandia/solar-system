@@ -1,136 +1,230 @@
 @use "./tokens.scss" as *;
 
-/* ============================================================
-   Focus navigation pill — bottom centre: prev / body / next
-   ============================================================ */
+/* Settings (lil-gui 0.21), fixed to the top right corner. */
 
-.caption {
-  display: flex;
-  align-items: center;
+/* The library sets its variables again on every folder, so name both. */
+.lil-gui.lil-root,
+.lil-gui.lil-root .lil-gui {
+  --background-color: #{$ink};
+  --text-color: #{$text};
+  --title-background-color: transparent;
+  --title-text-color: #{$text};
+  --widget-color: #{$ink-raised};
+  --hover-color: #{$ink-hover};
+  --focus-color: #{$ink-hover};
+  --number-color: #{$text};
+  --string-color: #{$text};
+  --font-family: #{$font};
+  --font-size: #{$size-m};
+  --input-font-size: #{$size-s};
+  --width: 304px;
+  --widget-border-radius: #{$radius};
+  --widget-height: 28px;
+  --title-height: 34px;
+  --padding: 16px;
+  --spacing: 5px;
+  --name-width: 128px;
+  --folder-indent: 0px;
+  --slider-input-width: 52px;
+  --slider-input-min-width: 52px;
+}
+
+.lil-gui.lil-root {
   position: fixed;
-  bottom: 1.2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
-  max-width: calc(100vw - var(--rail-w) - 304px - 2rem);
-  gap: 0.5rem;
-  padding: 0.42rem 0.7rem;
-  background: $panel-bg;
-  backdrop-filter: $panel-blur;
-  -webkit-backdrop-filter: $panel-blur;
-  border: $hairline;
-  border-radius: $radius-pill;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-  color: white;
-  user-select: none;
+  top: 0;
+  right: 0;
+  z-index: 21;
+  max-height: calc(100vh - var(--base-h));
+  max-height: calc(100dvh - var(--base-h));
 
-  p {
-    min-width: 110px;
-    text-align: center;
-    white-space: nowrap;
-    font-family: $font;
-    font-size: 0.78rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #fff;
-    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+  > .lil-children {
+    padding-bottom: 12px;
   }
 
-  button {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.07);
-    border: $hairline;
-    color: $text-92;
+  .lil-title {
+    font-size: $size-s;
+    font-weight: 500;
+    color: $text-faint;
+    border: 0;
     cursor: pointer;
-    transition:
-      background-color 0.15s ease,
-      color 0.15s ease,
-      transform 0.12s ease;
 
-    svg {
-      width: 17px;
-      height: 17px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    &::before {
+      float: right;
+      padding: 0;
     }
 
-    &:hover {
-      background: rgba(255, 255, 255, 0.16);
-      color: #ffffff;
-      transform: translateY(-1px);
-    }
-
+    &:hover,
+    &:focus,
     &:active {
-      transform: translateY(0);
+      background: transparent !important;
+      color: $text;
+      opacity: 1 !important;
+      text-decoration: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $text;
+      outline-offset: -2px;
+    }
+  }
+
+  /* The panel's own title is a heading. The button beside it closes it. */
+  > .lil-title {
+    height: 52px;
+    flex: none;
+    font-size: $size-l;
+    font-weight: 600;
+    color: $text;
+    pointer-events: none;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  > .icon-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .lil-gui {
+    border: 0;
+
+    &:not(:first-child) {
+      margin-top: 8px;
+      border-top: 1px solid $line;
+      padding-top: 6px;
+    }
+
+    > .lil-title,
+    > .lil-children {
+      margin: 0;
+      border: 0 !important; /* the library's own rule is more specific */
+    }
+  }
+
+  .lil-controller {
+    border: 0;
+  }
+
+  .lil-name {
+    white-space: nowrap;
+  }
+
+  /* On and off: the same switch as the tool column. */
+  .lil-boolean .lil-widget {
+    justify-content: flex-end;
+  }
+
+  input[type="checkbox"] {
+    appearance: none;
+    width: 32px;
+    height: 18px;
+    border: 0;
+    border-radius: 9px;
+    background: $ink-hover;
+    cursor: pointer;
+    transition: background-color 0.15s;
+
+    &::before {
+      content: "";
+      display: block;
+      width: 12px;
+      height: 12px;
+      margin: 3px;
+      border-radius: 50%;
+      background: $text-soft;
+      transition: transform 0.15s $ease;
+    }
+
+    &:checked {
+      background: $text;
+    }
+
+    &:checked::before {
+      background: $ink;
+      transform: translateX(14px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $text;
+      outline-offset: 2px;
+    }
+  }
+
+  .lil-option .lil-widget {
+    justify-content: flex-end;
+  }
+
+  .lil-option .lil-display {
+    min-width: 88px;
+  }
+
+  .lil-option select:focus-visible + .lil-display {
+    outline: 2px solid $text;
+  }
+
+  .lil-number input {
+    border-radius: $radius;
+    text-align: right;
+    padding: 0 8px;
+    font-variant-numeric: tabular-nums;
+
+    &:focus-visible {
+      outline: 2px solid $text;
+    }
+  }
+
+  /* A thin track with a round handle. */
+  .lil-slider,
+  .lil-slider:hover,
+  .lil-slider.lil-active {
+    display: flex;
+    align-items: center;
+    padding-right: 14px;
+    overflow: visible;
+    border-radius: 0;
+    background: linear-gradient($ink-hover, $ink-hover) center / 100% 3px no-repeat;
+  }
+
+  .lil-fill {
+    position: relative;
+    height: 3px !important;
+    border: 0 !important;
+    background: $text;
+    opacity: 1 !important;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: -14px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: $text;
+      transform: translateY(-50%);
     }
   }
 }
 
-/* ============================================================
-   lil-gui settings panel — re-themed to the glass console
-   (lil-gui 0.18 exposes its palette via CSS custom properties)
-   ============================================================ */
-
-.lil-gui {
-  --background-color: #{$panel-bg-strong};
-  --text-color: #{$text-92};
-  --title-background-color: rgba(232, 163, 61, 0.12);
-  --title-text-color: #{$accent-text};
-  --widget-color: rgba(255, 255, 255, 0.06);
-  --hover-color: rgba(255, 255, 255, 0.14);
-  --focus-color: #{$accent};
-  --number-color: #{$accent-text};
-  --string-color: #{$text-72};
-  --font-family: "Trispace", sans-serif;
-  --font-size: 11px;
-  --input-font-size: 11px;
-  --width: 272px;
-  --widget-border-radius: 6px;
-  --widget-height: 24px;
-  --padding: 10px;
-  --spacing: 6px;
-  --name-width: 46%;
-  position: fixed;
-  top: 5.2rem;
-  right: 1rem;
-  z-index: 21;
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  border: $hairline;
-  border-radius: $radius-panel;
-  box-shadow: $panel-shadow;
-  overflow-y: auto;
-  max-height: calc(100vh - 5.2rem - 5rem);
-
-  .title {
-    letter-spacing: $tracking;
-    text-transform: uppercase;
-    font-size: 10px;
-    font-weight: 800;
+@media (max-width: 620px) {
+  .lil-gui.lil-root {
+    --width: 100%;
+    max-height: 62vh;
   }
+}
 
-  .controller {
-    letter-spacing: 0.04em;
-  }
-
-  input[type="checkbox"] {
-    accent-color: $accent;
-  }
-
-  .slider {
-    background: rgba(255, 255, 255, 0.08);
-  }
-
-  /* Close (fold) handle on the title bar */
-  .close-button {
-    color: $text-45;
+/* Bigger targets, and 16px inputs so iOS does not zoom in on focus. */
+@media (pointer: coarse) {
+  .lil-gui.lil-root,
+  .lil-gui.lil-root .lil-gui {
+    --widget-height: 34px;
+    --input-font-size: 1rem;
+    --slider-input-width: 64px;
+    --slider-input-min-width: 64px;
   }
 }

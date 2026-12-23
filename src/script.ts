@@ -40,6 +40,9 @@ import { createAsteroidBelt, createKuiperBelt } from "./setup/asteroid-belt";
 import { NavPalette } from "./setup/nav-palette";
 import { Quiz } from "./setup/quiz";
 import { CinematicTour } from "./setup/tour";
+import { CameraFlight } from "./setup/flight";
+import type { FlightGoal } from "./setup/flight";
+import { BodyNames } from "./setup/body-names";
 import { FreeRoam } from "./setup/fly";
 import { FreeCamera } from "./setup/free-camera";
 import { PathFader } from "./setup/path-visibility";
@@ -125,16 +128,37 @@ window.addEventListener("resize", () => {
   labelRenderer.setSize(sizes.width, sizes.height);
 });
 
-document.getElementById("btn-previous")?.addEventListener("click", () => {
+/** The arrows go through the whole system, then the Sun and the planets. */
+const step = (direction: 1 | -1): void => {
   if (fps.active) return;
-  const index = planetNames.indexOf(options.focus);
-  focusOn(planetNames[index <= 0 ? planetNames.length - 1 : index - 1]);
+  tour.stop();
+  // From a moon outside the list, carry on from its planet.
+  const { orbits } = solarSystem[options.focus];
+  const listed = planetNames.includes(options.focus) || !orbits;
+  const place = planetNames.indexOf(listed ? options.focus : orbits);
+  const count = planetNames.length + 1; // the extra one is the whole system
+  const next = ((overview ? 0 : place + 1) + direction + count) % count;
+  if (next === 0) goToOverview();
+  else goTo(planetNames[next - 1]);
+};
+document
+  .getElementById("btn-previous")
+  ?.addEventListener("click", () => step(-1));
+document.getElementById("btn-next")?.addEventListener("click", () => step(1));
+document.getElementById("btn-overview")?.addEventListener("click", () => {
+  tour.stop();
+  goToOverview();
 });
-
-document.getElementById("btn-next")?.addEventListener("click", () => {
-  if (fps.active) return;
-  const index = planetNames.indexOf(options.focus);
-  focusOn(planetNames[(index + 1) % planetNames.length]);
+window.addEventListener("keydown", (e) => {
+  if (fps.active || e.ctrlKey || e.metaKey || e.altKey) return;
+  const target = e.target as HTMLElement | null;
+  if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+  if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+  else if (e.key === "Home") {
+    tour.stop();
+    goToOverview();
+  }
 });
 
 // Renderer — created BEFORE the solar system so the KTX2 support probe can
@@ -181,10 +205,12 @@ const updateCameraLimits = (focusName: string) => {
   // sees LOCAL units. The mesh scale provides the world-space factor — the
   // local limits therefore stay valid in both scale modes.
   controls.minDistance = object.getMinDistance();
-  controls.maxDistance = Math.max(
-    50,
-    (options.trueScale ? TRUE_SCALE_VIEW_RANGE : 50) / worldScale
-  );
+  // Scrolling out past a planet's limit leads to the whole system.
+  if (options.trueScale) {
+    controls.maxDistance = Math.max(50, TRUE_SCALE_VIEW_RANGE / worldScale);
+  } else {
+    controls.maxDistance = focusName === "Sun" ? 90 : 20;
+  }
 };
 
 // When true-scale forces the planet orbit rings on as a reference grid,
@@ -204,6 +230,8 @@ let savedPlanetPaths: boolean | null = null;
 //              from the same pose — nothing moves.
 let detached = false;
 const captionEl = document.querySelector(".caption p") as HTMLElement;
+const planetTooltip = document.getElementById("planet-tooltip") as HTMLElement;
+const bodyNames = new BodyNames(solarSystem);
 
 const setDetached = (value: boolean): void => {
   if (detached === value) return;
@@ -240,7 +268,10 @@ const applyScaleMode = (enabled: boolean) => {
   // Sun grows 65 times in True Scale and would swallow it, so go back to a
   // body first: a focused camera moves and scales with its body.
   if (fps.active) fps.exit();
+  flight.finish();
   if (detached) focusOn(options.focus);
+  // The trails were recorded at the old scale.
+  trails.clear();
   // Morph the geometry FIRST: capture the start, let applyTrueScale compute
   // the targets, then reset the visuals to the start — tick() tweens them.
   // (Everything below — belts, bloom, far plane, ring visibility — flips
@@ -281,8 +312,8 @@ const applyScaleMode = (enabled: boolean) => {
   getDaysidePosition(options.focus, fakeCamera.position);
   showToast(
     enabled
-      ? "True scale — the Sun is 109 × Earth · space is mostly emptiness"
-      : "View scale restored",
+      ? "True Scale: the Sun is 109 times as wide as Earth"
+      : "Back to Compressed Scale",
     3200
   );
 };
@@ -292,46 +323,158 @@ const applyScaleMode = (enabled: boolean) => {
 // a featureless black disc (Neptune looked "broken"). Aiming from the Sun
 // through the body guarantees a lit view.
 const focusAimPos = new THREE.Vector3();
-const sunDirLocal = new THREE.Vector3();
-// Module-scope scratch: avoid per-call `new THREE.Vector3(0,1,0)` allocations
-// in the setDayside path (called on every focus change).
+const sunDirection = new THREE.Vector3();
 const UP_Y = new THREE.Vector3(0, 1, 0);
-/** Lit-side camera position for a body, in that body's own frame. */
+
+/** The focused body carries this, and it carries the cameras. It undoes the
+ * tilt of the body's axis, so dragging feels the same at every planet. */
+const cameraAnchor = new THREE.Object3D();
+const anchorQuaternion = new THREE.Quaternion();
+const levelAnchor = (): void => {
+  solarSystem[options.focus].mesh.getWorldQuaternion(anchorQuaternion);
+  cameraAnchor.quaternion.copy(anchorQuaternion).invert();
+};
+
+/** Lit-side camera position for a body, measured from the body's centre. */
 const getDaysidePosition = (name: string, out: THREE.Vector3): void => {
   const object = solarSystem[name];
   const minDistance = object.getMinDistance();
-  const mesh = object.mesh;
-  mesh.updateWorldMatrix(true, false);
-  sunDirLocal.set(0, 0, 0);
-  mesh.worldToLocal(sunDirLocal);
-  if (sunDirLocal.lengthSq() > 1e-9) {
-    sunDirLocal.normalize();
+  object.mesh.getWorldPosition(sunDirection).negate();
+  if (sunDirection.lengthSq() > 1e-9) {
+    sunDirection.normalize();
   } else {
-    // The Sun itself has no parent to aim from — keep the classic offset.
-    sunDirLocal.set(1, 0.33, 0).normalize();
+    // The Sun itself has no lit side.
+    sunDirection.set(1, 0.33, 0).normalize();
   }
   out
-    .copy(sunDirLocal)
+    .copy(sunDirection)
     .multiplyScalar(minDistance * 1.3)
     .addScaledVector(UP_Y, minDistance * 0.45);
 };
 
-/** Focus a body: the camera becomes its child and orbits it. */
+/** Attach the camera to a body at once, with no flight. */
 const focusOn = (name: string): void => {
   setDetached(false);
+  flight.cancel();
+  setOverview(false);
   const previous = solarSystem[options.focus];
   const next = solarSystem[name];
   options.focus = name;
+  next.mesh.add(cameraAnchor);
   // add() also takes the cameras off whatever they were attached to.
-  next.mesh.add(fakeCamera, camera);
-  // Orbit centre = the body's local origin (its centre).
+  cameraAnchor.add(fakeCamera, camera);
+  levelAnchor();
+  controls.enabled = true;
   controls.target.set(0, 0, 0);
+  zoomGoal = 0;
   getDaysidePosition(name, fakeCamera.position);
   updateCameraLimits(name);
   pathFader.applyFocus(name);
   previous.labels.hidePOI();
   next.labels.showPOI();
   captionEl.textContent = name;
+};
+
+// ─── The whole system ────────────────────────────────────────────────────
+// The opening view: the camera orbits the Sun from far enough away to see the
+// planets. It is the same mode as looking at the Sun, only from further out.
+let overview = false;
+
+const setOverview = (value: boolean): void => {
+  if (overview === value) return;
+  overview = value;
+  pathFader.overview = value;
+  if (value) infoPanel.close();
+  if (!detached) captionEl.textContent = value ? "Solar System" : "Sun";
+};
+
+const getOverviewPosition = (out: THREE.Vector3): void => {
+  // A tall screen shows less to the sides, so stand further back.
+  const distance = options.trueScale
+    ? 60_000 / getWorldScale("Sun")
+    : sizes.width < sizes.height
+      ? 52
+      : 34;
+  out.set(-0.27, 0.42, 0.87).normalize().multiplyScalar(distance);
+};
+
+const placeOverview = (): void => {
+  focusOn("Sun");
+  getOverviewPosition(fakeCamera.position);
+  setOverview(true);
+};
+
+// ─── Travel ──────────────────────────────────────────────────────────────
+const FLIGHT_MS = 1500;
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/** Free the cameras for a flight that will end at `name`. */
+const takeOff = (name: string): void => {
+  if (fps.active) fps.exit();
+  if (detached) {
+    detached = false;
+    freeCamera.exit();
+  }
+  planetTooltip.style.display = "none";
+  solarSystem[options.focus].labels.hidePOI();
+  detachCameras();
+  controls.enabled = false;
+  zoomGoal = 0;
+  options.focus = name;
+  pathFader.applyFocus(name);
+};
+
+const flyTo = (goal: FlightGoal, durationMs: number, land: () => void): void => {
+  flight.start(goal, durationMs, land);
+  if (reducedMotion.matches) flight.finish();
+};
+
+/** Fly to a body and open its card. Every way to pick a body ends here. */
+const goTo = (
+  name: string,
+  durationMs = FLIGHT_MS,
+  onArrive?: () => void
+): void => {
+  const object = solarSystem[name];
+  const here = options.focus === name && !detached && !fps.active && !overview;
+  if (here && !flight.active) {
+    infoPanel.open(object.mesh.userData.body);
+    onArrive?.();
+    return;
+  }
+  takeOff(name);
+  setOverview(false);
+  captionEl.textContent = name;
+  infoPanel.open(object.mesh.userData.body);
+  flyTo(
+    (position, target) => {
+      object.mesh.getWorldPosition(target);
+      getDaysidePosition(name, position);
+      position.multiplyScalar(getWorldScale(name)).add(target);
+    },
+    durationMs,
+    () => {
+      focusOn(name);
+      onArrive?.();
+    }
+  );
+};
+
+/** Fly back to the view of the whole system. */
+const goToOverview = (): void => {
+  takeOff("Sun");
+  setOverview(true);
+  infoPanel.close();
+  captionEl.textContent = "Solar System";
+  flyTo(
+    (position, target) => {
+      target.set(0, 0, 0);
+      getOverviewPosition(position);
+      position.multiplyScalar(getWorldScale("Sun"));
+    },
+    FLIGHT_MS,
+    placeOverview
+  );
 };
 
 /** Move the cameras to the scene root without changing what they show. */
@@ -347,21 +490,14 @@ const detachCameras = (): void => {
   camera.quaternion.copy(quaternion);
 };
 
-// Camera — boot pose is a scene-root free-roam view at world (-7.5, 9, 24)
-// aimed at the Sun's centre. The cameras are never parented to a body mesh,
-// so entering free roam later continues from this exact pose (FreeRoam.enter
-// seeds its yaw/pitch from the camera quaternion — no teleport).
+// Camera. placeOverview() below sets the opening view.
 const aspect = sizes.width / sizes.height;
 const camera = new THREE.PerspectiveCamera(75, aspect, 0.1, FAR_VIEW);
-camera.position.set(-7.5, 9, 24);
 scene.add(camera);
 
 // Controls
 const fakeCamera = camera.clone();
 scene.add(fakeCamera);
-solarSystem["Sun"].mesh.getWorldPosition(focusAimPos);
-fakeCamera.lookAt(focusAimPos);
-camera.quaternion.copy(fakeCamera.quaternion);
 const controls = new OrbitControls(fakeCamera, canvas);
 // Own the target vector — do NOT alias a mesh's position (an alias makes
 // controls.target.set() below mutate the Sun's real position).
@@ -369,7 +505,93 @@ controls.target.set(0, 0, 0);
 controls.enableDamping = true;
 controls.enablePan = false;
 controls.minDistance = solarSystem["Sun"].getMinDistance();
-controls.maxDistance = 50;
+controls.maxDistance = 90;
+
+const flight = new CameraFlight(fakeCamera);
+
+// Smooth zoom for the wheel and trackpad. OrbitControls jumps one step per
+// event, so this takes the wheel first and leaves it the two-finger pinch.
+let zoomGoal = 0; // distance the camera glides to, 0 when it is at rest
+canvas.addEventListener(
+  "wheel",
+  (e) => {
+    // The view moves under the pointer, so a name shown there may be wrong.
+    planetTooltip.style.display = "none";
+    if (flight.active) e.preventDefault();
+    if (!controls.enabled) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const lines = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 100 : 1;
+    // Trackpad pinches arrive as small wheel steps with ctrlKey set.
+    const delta = e.deltaY * lines * (e.ctrlKey ? 8 : 1);
+    const start = zoomGoal || fakeCamera.position.length();
+    // A slow frame can bundle several steps into one event.
+    const next = start * Math.exp(Math.max(-400, Math.min(400, delta)) * 0.002);
+    const { minDistance, maxDistance } = controls;
+    if (
+      next > maxDistance &&
+      start > maxDistance * 0.99 &&
+      options.focus !== "Sun" &&
+      !options.trueScale
+    ) {
+      goToOverview();
+      return;
+    }
+    zoomGoal = Math.max(minDistance, Math.min(maxDistance, next));
+  },
+  { capture: true, passive: false }
+);
+canvas.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "touch") zoomGoal = 0;
+});
+
+/** One frame of the smooth zoom. */
+const glideZoom = (dt: number): void => {
+  if (!zoomGoal) return;
+  const distance = fakeCamera.position.length();
+  const next = distance + (zoomGoal - distance) * (1 - Math.exp(-dt * 10));
+  fakeCamera.position.setLength(next);
+  if (Math.abs(zoomGoal - next) < zoomGoal * 0.002) zoomGoal = 0;
+};
+
+// Panels cover the edges of the window, so aim the camera at the middle of the
+// part that is left. Otherwise the facts card hides half of the planet.
+const toolbarEl = document.querySelector(".toolbar") as HTMLElement;
+const stripEl = document.querySelector(".strip") as HTMLElement;
+const infoPanelEl = document.getElementById("info-panel") as HTMLElement;
+const viewShift = new THREE.Vector2();
+const viewShiftGoal = new THREE.Vector2();
+let lastShiftCheck = 0;
+const centreView = (nowMs: number, dt: number): void => {
+  if (nowMs - lastShiftCheck > 100) {
+    lastShiftCheck = nowMs;
+    let left = 0;
+    let bottom = 0;
+    if (!document.body.classList.contains("cinematic")) {
+      const phone = sizes.width <= 620;
+      bottom = sizes.height - stripEl.offsetTop;
+      if (!phone) left = toolbarEl.offsetWidth;
+      if (infoPanel.isOpen) {
+        if (phone) bottom += infoPanelEl.offsetHeight;
+        else if (sizes.width > 800) left += infoPanelEl.offsetWidth;
+      }
+    }
+    viewShiftGoal.set(left / 2, bottom / 2);
+  }
+  if (viewShift.distanceTo(viewShiftGoal) > 0.1) {
+    viewShift.lerp(viewShiftGoal, 1 - Math.exp(-dt * 7));
+  } else if (fakeCamera.view?.fullWidth === sizes.width && fakeCamera.view.fullHeight === sizes.height) {
+    return;
+  }
+  fakeCamera.setViewOffset(
+    sizes.width,
+    sizes.height,
+    -viewShift.x,
+    viewShift.y,
+    sizes.width,
+    sizes.height
+  );
+};
 
 // Label renderer
 const labelRenderer = new CSS2DRenderer();
@@ -476,6 +698,15 @@ const infoPanel = new InfoPanel();
 // Sim-date HUD
 const simDateEl = document.getElementById("sim-date") as HTMLElement;
 let lastSimDateUpdate = 0;
+const simDateFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const formatSimDate = (date: Date): string => simDateFormat.format(date);
 
 // Telemetry strip (distance / velocity / scale / sim rate) — shares the
 // sim-date 500 ms throttle.
@@ -488,27 +719,7 @@ const quiz = new Quiz();
 quiz.init();
 
 // Cinematic auto-tour
-const tour = new CinematicTour({
-  camera: fakeCamera,
-  solarSystem,
-  infoPanel,
-  beginFlight: () => {
-    freeCamera.exit();
-    solarSystem[options.focus].labels.hidePOI();
-    detachCameras();
-  },
-  getArrivalPosition: (name, out) => {
-    getDaysidePosition(name, out);
-    solarSystem[name].mesh.localToWorld(out);
-  },
-  focusOn,
-  holdPose: () => {
-    setDetached(true);
-    // Needed when the tour began with no body focused: the free camera was
-    // switched off for the flight while the mode stayed the same.
-    freeCamera.enter();
-  },
-});
+const tour = new CinematicTour(goTo);
 document.getElementById("btn-tour")?.addEventListener("click", () => {
   if (fps.active) fps.exit();
   // The tour flies in world coordinates, which conflicts with true-scale's
@@ -530,7 +741,11 @@ const fps = new FreeRoam({
     detached ? getWorldScale("Sun") : getWorldScale(options.focus),
   onEnter: () => {
     tour.stop();
+    flight.cancel();
+    setOverview(false);
     controls.enabled = false;
+    canvas.style.cursor = "";
+    document.getElementById("btn-fps")?.blur();
     freeCamera.exit();
     detachCameras();
     captionEl.textContent = "Free Roam";
@@ -551,7 +766,7 @@ const fps = new FreeRoam({
     document.body.classList.remove("fps-locked");
     document
       .getElementById("btn-fps")
-      ?.setAttribute("data-tooltip", "Free roam flight — WASD + mouse");
+      ?.setAttribute("data-tooltip", "Free Roam: fly with WASD and the mouse");
     // The camera stays EXACTLY where it is — no re-parenting, no re-aiming,
     // no snapping to a planet. Free roam is deselected; the free camera
     // ("third mode") takes over from this very pose. Re-entering free roam
@@ -562,6 +777,11 @@ const fps = new FreeRoam({
     // after a flight.
     freeCamera.enter();
     captionEl.textContent = "Free Look";
+    window.setTimeout(() => {
+      if (detached && !fps.active) {
+        showToast("Free Look. Click a planet or press an arrow to travel again.", 5000);
+      }
+    });
   },
 });
 fps.attach();
@@ -589,44 +809,7 @@ const pathFaderCameraPos = new THREE.Vector3();
 // Fading comet-tail trails behind every planet & dwarf planet (world space).
 const trails = new MotionTrails(solarSystem, getWorldScale);
 trails.attachTo(scene);
-// Boot lands directly in detached free-roam flight from the scene-root boot
-// pose (no teleport: the cameras were already placed + aimed at boot, and
-// FreeRoam.enter seeds yaw/pitch from the existing quaternion). options.focus
-// stays "Sun" as the telemetry fallback; the caption reads "Free Look".
-let bootRoamEntered = false;
-const enterBootRoam = (): void => {
-  if (bootRoamEntered || fps.active) return;
-  bootRoamEntered = true;
-  if (fakeCamera.parent !== scene) {
-    scene.add(fakeCamera);
-    scene.add(camera);
-  }
-  fakeCamera.position.set(-7.5, 9, 24);
-  solarSystem["Sun"].mesh.getWorldPosition(focusAimPos);
-  fakeCamera.lookAt(focusAimPos);
-  camera.position.copy(fakeCamera.position);
-  camera.quaternion.copy(fakeCamera.quaternion);
-  setDetached(true);
-  freeCamera.enter();
-  infoPanel.close();
-  captionEl.textContent = "Free Look";
-  const btnFps = document.getElementById("btn-fps");
-  if (btnFps) {
-    btnFps.setAttribute("aria-pressed", String(false));
-    btnFps.classList.toggle("is-active", false);
-  }
-};
-window.addEventListener("loading-dismissed", enterBootRoam, { once: true });
-// Fallback: if the loading screen was already dismissed before this
-// listener attached, enter immediately (guarded by bootRoamEntered).
-const bootLoadEl = document.getElementById("loading");
-if (
-  bootLoadEl &&
-  (bootLoadEl.style.display === "none" ||
-    bootLoadEl.style.pointerEvents === "none")
-) {
-  enterBootRoam();
-}
+placeOverview();
 
 document.getElementById("btn-fps")?.addEventListener("click", () => {
   if (fps.active) {
@@ -659,6 +842,8 @@ const PICK_SLOP_TOUCH = 28;
 
 /** The body under a screen point, or the nearest one within `slop` pixels. */
 const pickBody = (x: number, y: number, slop: number): Body | null => {
+  const named = bodyNames.at(x, y, slop / 2);
+  if (named) return named;
   pointer.x = (x / sizes.width) * 2 - 1;
   pointer.y = -(y / sizes.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
@@ -713,15 +898,13 @@ canvas.addEventListener("pointerup", (e) => {
     return;
   }
   if (body) {
-    focusOn(body.name);
-    infoPanel.open(body);
+    goTo(body.name);
   } else {
     infoPanel.close();
   }
 });
 
 // Hover a planet to reveal its name
-const planetTooltip = document.getElementById("planet-tooltip") as HTMLElement;
 let pointerIsDown = false;
 let lastHoverCheck = 0;
 
@@ -739,7 +922,8 @@ canvas.addEventListener("pointermove", (e) => {
   if (now - lastHoverCheck < 50) return;
   lastHoverCheck = now;
   const body = pickBody(e.clientX, e.clientY, PICK_SLOP_MOUSE);
-  if (body) {
+  canvas.style.cursor = body ? "pointer" : "";
+  if (body && !bodyNames.isShown(body.name)) {
     planetTooltip.textContent = body.name;
     planetTooltip.style.display = "block";
     // Keep the chip on-screen near the right edge (it opens to the right).
@@ -748,6 +932,10 @@ canvas.addEventListener("pointermove", (e) => {
   } else {
     planetTooltip.style.display = "none";
   }
+});
+
+canvas.addEventListener("pointerleave", () => {
+  planetTooltip.style.display = "none";
 });
 
 // Animate
@@ -774,9 +962,7 @@ const timeTravel = new TimeTravel({
 const eventScanner = new EventScanner({
   getElapsed: () => elapsedTime,
   onSelect: (name) => {
-    if (fps.active) fps.exit();
-    if (detached || options.focus !== name) focusOn(name);
-    infoPanel.open(solarSystem[name].mesh.userData.body);
+    goTo(name);
   },
 });
 
@@ -794,11 +980,7 @@ const palette = new NavPalette({
   shortcuts: planetNames,
   onSelect: (name: string) => {
     tour.stop();
-    if (fps.active) fps.exit();
-    // While detached, re-focus even when picking the last-focus body
-    // (otherwise the selection would silently do nothing).
-    if (detached || options.focus !== name) focusOn(name);
-    infoPanel.open(solarSystem[name].mesh.userData.body);
+    goTo(name);
   },
 });
 
@@ -820,6 +1002,10 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     pathFader,
     pathFaderCameraPos,
     getDetached: () => detached,
+    isFlying: () => flight.active,
+    goTo,
+    goToOverview,
+    bodyNames,
     getElapsed: () => elapsedTime,
     applyScaleMode,
     focusOn,
@@ -877,6 +1063,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
       applyScaleState(solarSystem, scaleMorph.to);
       pathFader.applyTrueScale(scaleMorph.enabled);
       updateCameraLimits(options.focus);
+      trails.clear();
     }
   }
 
@@ -917,12 +1104,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   if (nowMs - lastSimDateUpdate > 500) {
     lastSimDateUpdate = nowMs;
     const simDate = new Date(simDateMsFromElapsed(elapsedTime));
-    const pad = (n: number) => String(n).padStart(2, "0");
-    simDateEl.textContent = `Sim date · ${simDate.getUTCFullYear()}-${pad(
-      simDate.getUTCMonth() + 1
-    )}-${pad(simDate.getUTCDate())} ${pad(simDate.getUTCHours())}:${pad(
-      simDate.getUTCMinutes()
-    )} UTC`;
+    simDateEl.textContent = `${formatSimDate(simDate)} UTC`;
 
     // Telemetry readout — camera→focus distance (calibrated to km at the
     // focus body's own heliocentric ratio in view mode; exact in true
@@ -958,22 +1140,29 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     // Live flight-speed HUD (compact title readout).
     const speedEl = document.getElementById("fps-speed-value");
     if (speedEl) {
-      speedEl.textContent = `· ${Math.round(fps.getSpeed())} u/s`;
+      speedEl.textContent = `${Math.round(fps.getSpeed())} u/s`;
     }
-  } else if (tour.isFlying()) {
-    tour.update(performance.now());
+  } else if (flight.active) {
+    flight.update(performance.now());
   } else if (detached) {
     freeCamera.update(dt);
   }
 
+  levelAnchor();
+  centreView(nowMs, dt);
   camera.copy(fakeCamera);
   // Three-version-proof layer sync: copy() copies position/rotation but not
   // the layer mask, so the rendered camera must mirror fakeCamera's layers.
   camera.layers.mask = fakeCamera.layers.mask;
 
   // Update controls (skipped during free-roam and detached — see above)
-  if (!fps.active && !detached && !tour.isFlying()) {
+  if (!fps.active && !detached && !flight.active) {
+    glideZoom(dt);
     controls.update();
+    if (options.focus === "Sun") {
+      const limit = options.trueScale ? 20_000 / getWorldScale("Sun") : 14;
+      setOverview(fakeCamera.position.length() > limit);
+    }
     // OrbitControls' lookAt() treats its target as a WORLD-space point, but
     // in focused mode the camera lives in the focused body's LOCAL frame —
     // with target (0,0,0) it would aim at the Sun instead of the planet.
@@ -990,6 +1179,14 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   // Render
   bloomComposer.render();
   labelRenderer.render(scene, camera);
+  bodyNames.update(
+    camera,
+    options.focus,
+    overview,
+    options.showLabels,
+    sizes.width,
+    sizes.height
+  );
 
   // Adaptive pixel ratio — one rolling sample per frame.
   sampleFrameTime();

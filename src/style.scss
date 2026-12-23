@@ -1,26 +1,64 @@
-@use "./styles/tokens.scss";
-@use "./styles/animation.scss";
+@use "./styles/tokens.scss" as *;
 @use "./styles/gui.scss";
 @use "./styles/toolbar.scss";
+@use "./styles/strip.scss";
 @use "./styles/label.scss";
 @use "./styles/loading-screen.scss";
 @use "./styles/info-panel.scss";
 @use "./styles/tutorial.scss";
 @use "./styles/quiz.scss";
 @use "./styles/hud.scss";
-@use "./styles/cinematic.scss";
 @use "./styles/help-panel.scss";
 @use "./styles/nav-palette.scss";
-@use "./styles/bezel.scss";
+@use "./styles/cinematic.scss";
 
-/* Rail-width fallback (canonical def lives in toolbar.scss; harmless duplicate). */
+@font-face {
+  font-family: "Barlow";
+  src: url("/fonts/barlow-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow";
+  src: url("/fonts/barlow-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow";
+  src: url("/fonts/barlow-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* The frame: tools down the left, one strip along the bottom.
+   --rail-w  width taken from the left edge
+   --base-h  height taken from the bottom edge */
 :root {
-  --rail-w: 56px;
+  --strip-h: 56px;
+  --dock-h: 0px;
+  --rail-w: 52px;
+  --base-h: calc(var(--strip-h) + var(--dock-h) + env(safe-area-inset-bottom));
 }
 
 body.rail-expanded {
-  --rail-w: 184px;
+  --rail-w: 200px;
 }
+
+/* On phones the tools move under the strip, within reach of a thumb. */
+@media (max-width: 620px) {
+  :root {
+    --strip-h: 48px;
+    --dock-h: 58px;
+  }
+
+  :root body {
+    --rail-w: 0px;
+  }
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -32,7 +70,24 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
   background: #04050c;
-  font-family: "Trispace", sans-serif;
+  color: $text;
+  font-family: $font;
+  font-size: 16px;
+}
+
+::selection {
+  background: $text;
+  color: $ink;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #{$ink-hover} transparent;
 }
 
 .webgl {
@@ -42,17 +97,42 @@ body {
   outline: none;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
 }
 
 canvas {
   display: block;
 }
 
-// Toggle hover lifts only on devices that actually hover.
-@media (hover: none) {
-  .tool-btn,
-  .caption button {
-    transform: none !important;
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: $ink-raised;
+  color: $text;
+  font: 500 0.75rem / 1.25 $font;
+  text-align: center;
+}
+
+.icon-btn {
+  @extend %btn;
+  flex: none;
+  width: 36px;
+  padding: 0;
+  background: transparent;
+  color: $text-soft;
+
+  &:hover {
+    color: $text;
+  }
+
+  svg {
+    @extend %icon;
   }
 }
 
@@ -70,49 +150,6 @@ canvas {
 @media (hover: none) and (pointer: coarse) {
   #btn-fps,
   .needs-keyboard {
-    display: none;
-  }
-}
-
-/* Small screens: centred pills dock above the bottom sheet + coach chip,
-   and nudge right of the tool rail so the rail never covers their text. */
-@media (max-width: 620px) {
-  #welcome-card,
-  #quiz-card,
-  #nav-palette .palette-card {
-    left: calc(50% + 1.75rem);
-    max-width: calc(100vw - 5.5rem);
-  }
-
-  .caption {
-    bottom: auto;
-    top: 4.6rem;
-    left: calc(50% + 1.75rem);
-    transform: translateX(-50%);
-    max-width: calc(100vw - 5.5rem);
-    padding: 0.32rem 0.5rem;
-  }
-
-  .caption p {
-    min-width: 0;
-    font-size: 0.68rem;
-  }
-
-  .caption button {
-    width: 32px;
-    height: 32px;
-  }
-
-  .coach-mark {
-    bottom: auto !important;
-    top: 8rem;
-  }
-
-  body.fps-active .coach-mark {
-    top: 8rem;
-  }
-
-  #help-panel {
-    padding-left: 4.5rem;
+    display: none !important;
   }
 }

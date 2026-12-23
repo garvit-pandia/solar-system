@@ -60,7 +60,7 @@ const STEPS: TutorialStep[] = [
   },
   {
     title: "Settings",
-    body: "Opens the full control panel — simulation speed, moons, pause and more.",
+    body: "Opens the full control panel, with speed, pause, moons and more.",
     target: "#btn-settings",
   },
   {
@@ -70,7 +70,7 @@ const STEPS: TutorialStep[] = [
   },
   {
     title: "Free roam",
-    body: "The Free Roam button starts first-person flight — WASD to move, click the view to capture the pointer for continuous look, Space/C to rise and sink, Shift to boost, scroll for speed. Esc releases the pointer; Esc again exits and the camera holds its pose.",
+    body: "The Free Roam button starts first-person flight. Move with WASD, rise and sink with Space and C, boost with Shift, and scroll to change speed. Click the view to capture the pointer. Esc releases it, and Esc again exits.",
     target: "#btn-fps",
   },
   {
@@ -271,8 +271,10 @@ export class Tutorial {
       this.highlight.style.display = "none";
       return;
     }
+    // On phones the tools are in a row that scrolls sideways.
+    el.scrollIntoView({ block: "nearest", inline: "center" });
     const rect = el.getBoundingClientRect();
-    const pad = 10;
+    const pad = 4;
     this.highlight.style.display = "block";
     this.highlight.style.left = `${rect.left - pad}px`;
     this.highlight.style.top = `${rect.top - pad}px`;
@@ -281,6 +283,8 @@ export class Tutorial {
   }
 
   private initTooltips() {
+    // Touch screens send mouseenter on tap, and the name would then stay.
+    if (window.matchMedia("(hover: none)").matches) return;
     const tooltip = document.getElementById("tooltip") as HTMLElement;
     document.querySelectorAll<HTMLElement>("[data-tooltip]").forEach((el) => {
       el.addEventListener("mouseenter", () => {
@@ -291,22 +295,26 @@ export class Tutorial {
         const rect = el.getBoundingClientRect();
         if (el.closest(".toolbar")) {
           // Tool-rail buttons: open to the right, vertically centred.
+          tooltip.classList.remove("tooltip-start");
           tooltip.classList.add("tooltip-right");
           tooltip.style.left = `${rect.right + 10}px`;
           tooltip.style.top = `${rect.top + rect.height / 2}px`;
         } else {
           tooltip.classList.remove("tooltip-right");
+          const atStart = rect.left < 40;
+          tooltip.classList.toggle("tooltip-start", atStart);
           // Prefer ABOVE the control; flip below when there is no room
           // (top-edge controls would push the tooltip off-screen).
           const roomAbove = rect.top > 60;
-          tooltip.style.left = `${rect.left + rect.width / 2}px`;
+          tooltip.style.left = `${atStart ? rect.left : rect.left + rect.width / 2}px`;
           tooltip.style.top = roomAbove ? `${rect.top - 8}px` : `${rect.bottom + 8}px`;
         }
       });
-      el.addEventListener("mouseleave", () => {
+      const hide = () => {
         tooltip.style.display = "none";
-        tooltip.classList.remove("tooltip-right");
-      });
+      };
+      el.addEventListener("mouseleave", hide);
+      el.addEventListener("click", hide);
     });
   }
 }

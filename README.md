@@ -27,8 +27,8 @@ Built and maintained by [Garvit](https://github.com/garvit-pandia).
   fuzzy-search palette over all 23 bodies; number keys 1–9/0 jump
   straight to the classic planets
 - **Real star sky** — ~8,900 HYG catalogue stars (magnitude ≤ 6.5,
-  temperature-tinted, twinkling) with all 88 IAU constellation figures over
-  a galactic-aligned Milky Way band
+  temperature-tinted, twinkling) over a galactic-aligned Milky Way band, with
+  all 88 IAU constellation figures one switch away
 - **Sky events** — a message appears when the clock passes a real alignment,
   conjunction or eclipse, with a button to fly there. The Moon's shadow falls
   on the right part of Earth
@@ -47,8 +47,8 @@ Built and maintained by [Garvit](https://github.com/garvit-pandia).
   or the planets themselves
 - **Cinematic auto-tour** — a guided flight from the Sun to Neptune, plus a
   cinematic UI-hide mode and one-click PNG screenshots
-- **Live telemetry HUD** — camera distance, orbital velocity, on-screen
-  scale and sim rate
+- **Live readings** in the bottom strip: camera distance, orbital velocity,
+  on-screen scale, sim rate and light travel time
 - **Motion trails & orbit dash flow** — comet-like fading trails and
   direction-animated orbit rings
 - **Points of interest** — labelled surface features on Earth's Moon, Mars,
@@ -154,12 +154,14 @@ npm run preview     # locally serve the production bundle (check the dist/ outpu
 | ----- | ------ |
 | Click a body | Focus camera on it |
 | Drag / scroll | Orbit / zoom |
+| `←` / `→` | Fly to the previous / next body |
+| `Home` | Fly back to the Solar System view |
 | `1–9`, `0` | Jump to the Sun, Mercury … Neptune (the Moon is `5`) |
 | `Ctrl+K` | Search palette (all 23 bodies) |
 | `WASD` + mouse | Fly (free-roam mode) |
 | `H` | Cinematic mode (hide UI) |
 | `P` | Save PNG screenshot |
-| Settings (gear button) | Pause, reverse, simulation speed |
+| Settings (sliders button) | Pause, reverse, simulation speed |
 
 The in-app help button (`?`) documents every toolbar button and shortcut.
 
@@ -168,7 +170,7 @@ The in-app help button (`?`) documents every toolbar button and shortcut.
 ```text
 src/
   script.ts            entry: scene, render/bloom pipeline, camera modes, main tick() loop
-  index.html           ALL DOM UI (tool rail, panels, overlays); JS wires elements by ID
+  index.html           ALL DOM UI (tools, bottom strip, panels, overlays); JS wires elements by ID
   planets.json         body data (raw km values; shown in the info panel)
   setup/               one module per subsystem (orbits, starfield, events,
                        cinematic, telemetry, trails, belts, rings, textures, …)
@@ -260,6 +262,10 @@ lint, tests and build ([`.github/workflows/ci.yaml`](.github/workflows/ci.yaml))
 ---
 
 ## Credits
+
+The typeface is [Barlow](https://github.com/jpt/barlow) (SIL Open Font License,
+copy in `static/fonts/`). Icons are from [Lucide](https://lucide.dev) (ISC
+License, copy in `static/icons/`).
 
 Based on [Solar System Model](https://github.com/KyleGough/solar-system) by Kyle Gough.
 
