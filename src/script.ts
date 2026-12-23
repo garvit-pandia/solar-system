@@ -1215,11 +1215,6 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   }
 
   levelAnchor();
-  centreView(nowMs, dt);
-  camera.copy(fakeCamera);
-  // Three-version-proof layer sync: copy() copies position/rotation but not
-  // the layer mask, so the rendered camera must mirror fakeCamera's layers.
-  camera.layers.mask = fakeCamera.layers.mask;
 
   // Update controls (skipped during free-roam and detached — see above)
   if (!fps.active && !detached && !flight.active) {
@@ -1233,10 +1228,18 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     // in focused mode the camera lives in the focused body's LOCAL frame —
     // with target (0,0,0) it would aim at the Sun instead of the planet.
     // Re-aim at the body's world centre (lookAt converts back into the
-    // parent frame itself).
+    // parent frame itself). OrbitControls also aims on every drag event, so
+    // this must happen before the render camera is copied below, or the view
+    // jumps to the Sun while a finger moves.
     solarSystem[options.focus].mesh.getWorldPosition(focusAimPos);
     fakeCamera.lookAt(focusAimPos);
   }
+
+  centreView(nowMs, dt);
+  camera.copy(fakeCamera);
+  // Three-version-proof layer sync: copy() copies position/rotation but not
+  // the layer mask, so the rendered camera must mirror fakeCamera's layers.
+  camera.layers.mask = fakeCamera.layers.mask;
 
   // Update labels
   const currentBody = solarSystem[options.focus];

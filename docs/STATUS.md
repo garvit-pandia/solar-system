@@ -32,6 +32,10 @@ was removed.
 - **Free Roam on phones**: a thumb stick (`setup/fly-stick.ts`) moves the camera
   and another finger turns it. The stick speed follows the distance to the
   nearest body, and a flight by touch stays outside the bodies. Done leaves.
+- **Dragging at a planet** keeps the planet in the middle. While a finger or the
+  mouse moved, the view used to jump to the Sun.
+- **Place names** are clipped to the screen. One far outside it could push the
+  strip and the tools off a phone screen for a moment.
 - **Names and orbits** all show in Free Roam and Free Look, as in the opening
   view.
 - **Motion trails** are cleared when the scale changes. They used to leave
