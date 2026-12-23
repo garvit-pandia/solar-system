@@ -92,7 +92,6 @@ export const syncLabelLayers = (camera: THREE.Camera | null): void => {
 
 export const createGUI = (
   solarSystem: SolarSystem,
-  clock: THREE.Clock,
   camera: THREE.Camera,
   belt: InstancedBelt | null,
   kuiperBelt: InstancedBelt | null,
@@ -137,10 +136,7 @@ export const createGUI = (
   // Pause the simulation
   gui
     .add(options, "clock")
-    .name("Run")
-    .onChange((value: boolean) => {
-      value ? clock.start() : clock.stop();
-    });
+    .name("Run");
 
   // Time presets
   gui

@@ -5,7 +5,7 @@ planets, inspect points of interest (Olympus Mons, Apollo 11, the Great Red
 Spot…), run the simulation at any speed, fly between worlds in free-roam mode,
 and test yourself with the built-in quiz.
 
-🌍 **Live demo:** <https://garvit-pandia.github.io/solar-system/>
+🌍 **Live demo:** <https://solar.garvitpandia.me>
 
 Built and maintained by [Garvit](https://github.com/garvit-pandia).
 
@@ -62,7 +62,7 @@ Built and maintained by [Garvit](https://github.com/garvit-pandia).
 
 | Requirement | Version | Notes |
 | ----------- | ------- | ----- |
-| [Node.js](https://nodejs.org/en/download) | **20+** (22 recommended, see `.nvmrc`) | Use the LTS installer on Windows; see Ubuntu notes below |
+| [Node.js](https://nodejs.org/en/download) | **22.12+** (24 recommended, see `.nvmrc`) | Use the LTS installer on Windows; see Ubuntu notes below |
 | npm | ships with Node | `npm ci` is used for clean installs |
 | A modern desktop browser | Chrome / Edge / Firefox (current) | WebGL2 required |
 
@@ -84,7 +84,7 @@ defaults; the installer adds `node` and `npm` to `PATH`). Verify in a new
 PowerShell / Command Prompt:
 
 ```powershell
-node --version   # expect v20+ (v22.x recommended)
+node --version   # expect v22.12+ (v24.x recommended)
 npm --version
 ```
 
@@ -94,14 +94,14 @@ npm --version
 > project folder (reads `.nvmrc`).
 
 **Ubuntu** — install via NodeSource (ships a current Node; the default
-`apt install nodejs` on older Ubuntu releases is too old for Vite 4):
+`apt install nodejs` on older Ubuntu releases is too old for Vite 8):
 
 ```bash
-# Node.js 22 LTS via NodeSource
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+# Node.js 24 LTS via NodeSource
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
 sudo apt install -y nodejs
 
-node --version   # expect v22.x
+node --version   # expect v24.x
 npm --version
 ```
 
@@ -128,14 +128,16 @@ npm install     # first time (or after pulling dependency changes)
 npm run dev
 ```
 
-Open **<http://localhost:5173/solar-system/>** in your browser. (Note the
-`/solar-system/` base path — the app is served under it in dev and in
-production on GitHub Pages.)
+Open **<http://localhost:5176/>** in your browser. To serve the app from a
+sub-path, set `VITE_BASE_PATH` (for example `/solar-system/`) when you build.
 
-### 4. Typecheck and build
+### 4. Check and build
 
 ```bash
-npm run typecheck   # tsc --noEmit — the project's quality gate, run after every change
+npm run typecheck   # tsc --noEmit
+npm run lint        # oxlint
+npm test            # unit tests (astronomy checked against JPL Horizons)
+npm run test:e2e    # browser tests (first run: npx playwright install chromium)
 npm run build       # production bundle → dist/
 npm run preview     # locally serve the production bundle (check the dist/ output)
 ```
@@ -146,12 +148,12 @@ npm run preview     # locally serve the production bundle (check the dist/ outpu
 | ----- | ------ |
 | Click a body | Focus camera on it |
 | Drag / scroll | Orbit / zoom |
-| `1–9`, `0` | Jump to Mercury … Neptune |
+| `1–9`, `0` | Jump to the Sun, Mercury … Neptune (the Moon is `5`) |
 | `Ctrl+K` | Search palette (all 23 bodies) |
 | `WASD` + mouse | Fly (free-roam mode) |
 | `H` | Cinematic mode (hide UI) |
 | `P` | Save PNG screenshot |
-| Space / slider | Pause, reverse, simulation speed |
+| Settings (gear button) | Pause, reverse, simulation speed |
 
 The in-app help button (`?`) documents every toolbar button and shortcut.
 
@@ -166,13 +168,15 @@ src/
                        cinematic, telemetry, trails, belts, rings, textures, …)
   styles/              SCSS per UI area; design tokens in tokens.scss
 static/
-  textures/            30 JPG + 30 KTX2 textures (JPG fallback via generated manifest)
+  textures/            30 JPG + 28 KTX2 textures (JPG fallback via generated manifest)
   data/                stars.json (8,913 HYG stars) + constellations.json (88 IAU figures)
   basis/               Basis Universal transcoder (KTX2 decoding in the browser)
 scripts/
   build-stars.mjs          regenerate static/data/*.json (needs downloads into .tmp-stars/)
   build-textures-ktx2.mjs  regenerate .ktx2 + texture-manifest.ts (needs toktx; OPTIONAL)
-  deploy-gh-pages.sh       manual deploy helper (CI deploys automatically)
+tests/
+  unit/                    astronomy and logic checks (Vitest)
+  e2e/                     browser checks (Playwright)
 docs/
   STATUS.md                what was built in each round, with verification notes
   IMPROVEMENTS-REPORT.md   roadmap / backlog
@@ -189,17 +193,15 @@ npm run build-stars      # rebuild static/data/*.json
                          # into .tmp-stars/ (URLs are in the script header)
 
 npm run build-textures   # rebuild .ktx2 files + src/setup/texture-manifest.ts
-                         # needs `toktx` — Ubuntu: `sudo apt install ktx-tools`;
-                         # Windows: the vendored .tools/ktx/toktx.exe is used automatically
+                         # needs `toktx` from KTX-Software on your PATH:
+                         # https://github.com/KhronosGroup/KTX-Software/releases
 ```
 
 ## Deployment
 
-Pushes to `master` deploy automatically via
-[`.github/workflows/gh-pages.yaml`](.github/workflows/gh-pages.yaml)
-(typecheck → build → GitHub Pages). No manual step needed. The manual
-helper `./scripts/deploy-gh-pages.sh <remote-url>` exists as a fallback and
-requires Git Bash (Windows) or any POSIX shell (Linux).
+Vercel builds every push. `master` goes live at <https://solar.garvitpandia.me>
+and every other branch gets a preview link. GitHub Actions runs the typecheck,
+lint, tests and build ([`.github/workflows/ci.yaml`](.github/workflows/ci.yaml)).
 
 ## Screenshots
 
@@ -215,11 +217,9 @@ requires Git Bash (Windows) or any POSIX shell (Linux).
 
 | Symptom | Fix |
 | ------- | --- |
-| `npm install` fails / `vite` or `tsc` not found | Your Node is probably too old or the install was partial — check `node --version` (need 20+), delete `node_modules`, and reinstall |
-| Dev server starts but the page is blank | Confirm the URL includes the base path: `http://localhost:5173/solar-system/` (not the bare root) |
-| Port 5173 already in use | `npx vite --port 5174` (then open `http://localhost:5174/solar-system/`) |
-| `Permission denied` running a script on Ubuntu | `chmod +x scripts/*.sh` — or invoke via `bash scripts/…` |
-| `toktx` errors from `npm run build-textures` | Skip it — committed `.ktx2` files already cover you; install `ktx-tools` only if you changed a texture |
+| `npm install` fails / `vite` or `tsc` not found | Your Node is probably too old or the install was partial — check `node --version` (need 22.12+), delete `node_modules`, and reinstall |
+| Port 5176 already in use | Another program is using it. Stop that program, or run `npx vite --port 5200` |
+| `toktx` errors from `npm run build-textures` | Skip it — committed `.ktx2` files already cover you; install KTX-Software only if you changed a texture |
 | CRLF warnings from Git on Windows | Harmless — `.gitattributes` keeps script line endings correct on every OS |
 | Screenshot looks blank in an in-app browser capture | Verify via the dev-only `window.__solar` debug hook or a real browser before treating it as a rendering bug |
 
@@ -250,4 +250,10 @@ requires Git Bash (Windows) or any POSIX shell (Linux).
 
 ---
 
+## Credits
+
 Based on [Solar System Model](https://github.com/KyleGough/solar-system) by Kyle Gough.
+
+Required Notice: Copyright Kyle Gough (https://kylegough.github.io/solar-system/)
+
+Licence terms for the original project: [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0).

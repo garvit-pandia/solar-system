@@ -14,7 +14,8 @@ const OBLIQUITY = 23.4393 * (Math.PI / 180);
 const COS_EPS = Math.cos(OBLIQUITY);
 const SIN_EPS = Math.sin(OBLIQUITY);
 
-const skyDirection = (
+/** RA/Dec in degrees to a unit direction in the scene frame. */
+export const skyDirection = (
   raDeg: number,
   decDeg: number,
   out: THREE.Vector3

@@ -111,7 +111,7 @@ export class EventScanner {
 
     this.scanAlignments();
     this.scanConjunctions();
-    this.scanEclipses(nowMs);
+    this.scanEclipses();
   };
 
   /** Heliocentric alignments: pairs < 2.5°, clusters of 3+ within 5°. */
@@ -202,7 +202,7 @@ export class EventScanner {
    * positions — exact in true scale, approximate in stylised view mode
    * (moon orbit clamps), which the toast wording does not overclaim.
    */
-  private scanEclipses(nowMs: number): void {
+  private scanEclipses(): void {
     const moon = this.solarSystem["Moon"];
     const earth = this.solarSystem["Earth"];
     if (!moon || !earth) return;
