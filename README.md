@@ -247,3 +247,7 @@ requires Git Bash (Windows) or any POSIX shell (Linux).
 - **Io texture** - [https://phys.org/news/2014-12-solar-worlds-distant-exoplanets.html](https://phys.org/news/2014-12-solar-worlds-distant-exoplanets.html)
 - **Europa texture** - [https://www.johnstonsarchive.net/spaceart/cylmaps.html](https://www.johnstonsarchive.net/spaceart/cylmaps.html)
 - **Triton texture** - [https://www.go-astronomy.com/planets/neptune-moon-triton.htm](https://www.go-astronomy.com/planets/neptune-moon-triton.htm)
+
+---
+
+Based on [Solar System Model](https://github.com/KyleGough/solar-system) by Kyle Gough.
