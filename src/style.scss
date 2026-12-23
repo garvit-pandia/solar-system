@@ -146,10 +146,17 @@ kbd {
   }
 }
 
-/* Free Roam needs a keyboard, so touch-only screens do not show it. */
+/* Help that fits only one way of steering Free Roam. */
+.needs-touch {
+  display: none !important;
+}
+
 @media (hover: none) and (pointer: coarse) {
-  #btn-fps,
   .needs-keyboard {
     display: none !important;
+  }
+
+  .needs-touch {
+    display: revert !important;
   }
 }

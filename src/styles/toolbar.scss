@@ -165,6 +165,16 @@
     font-size: 0.75rem;
   }
 
+  /* The ways to get around come first, where no swipe is needed. */
+  #btn-overview,
+  #btn-search {
+    order: -2;
+  }
+
+  #btn-fps {
+    order: -1;
+  }
+
   .toolbar-sep,
   .toolbar-gap,
   .rail-toggle {

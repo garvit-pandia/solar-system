@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { cameraToSun, startApp } from "./helpers";
 
 test.use({
@@ -45,11 +45,84 @@ test("tapping near a small planet opens its card", async ({ page }) => {
   await expect(page.locator("#info-name")).toHaveText(spot!.name);
 });
 
-test("Free Roam is hidden, while search, tour and quiz stay", async ({ page }) => {
-  await expect(page.locator("#btn-fps")).toBeHidden();
+test("Free Roam, search, tour and quiz are offered, with Free Roam in reach", async ({ page }) => {
   for (const id of ["#btn-search", "#btn-tour", "#btn-quiz"]) {
     await expect(page.locator(id)).toBeVisible();
   }
+  const button = (await page.locator("#btn-fps").boundingBox())!;
+  expect(button.x + button.width).toBeLessThan(390);
+});
+
+const pose = (page: Page) =>
+  page.evaluate(() => {
+    const { fakeCamera, THREE } = (window as any).__solar;
+    const ahead = fakeCamera.getWorldDirection(new THREE.Vector3());
+    return { position: fakeCamera.position.toArray() as number[], ahead: ahead.toArray() as number[] };
+  });
+const apart = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
+
+test("Free Roam flies with the stick while another finger turns the view", async ({ page }) => {
+  await page.locator("#btn-fps").tap();
+  await expect(page.locator(".caption p")).toHaveText("Free Roam");
+  for (const id of [".toolbar", ".strip", "#fps-hint"]) {
+    await expect(page.locator(id)).toBeHidden();
+  }
+  const box = (await page.locator("#fly-stick").boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, touchPoints: object[]) =>
+    cdp.send("Input.dispatchTouchEvent", { type: type as "touchStart", touchPoints });
+
+  // Push forward: the camera moves the way it looks.
+  const start = await pose(page);
+  await touch("touchStart", [{ x, y, id: 0 }]);
+  await touch("touchMove", [{ x, y: y - 60, id: 0 }]);
+  await expect.poll(async () => apart((await pose(page)).position, start.position)).toBeGreaterThan(2);
+  const moved = await pose(page);
+  const step = moved.position.map((v, i) => v - start.position[i]);
+  const forward = step.reduce((sum, v, i) => sum + v * start.ahead[i], 0) / Math.hypot(...step);
+  expect(forward).toBeGreaterThan(0.99);
+  expect(apart(moved.ahead, start.ahead)).toBeLessThan(0.01);
+
+  // A second finger turns the view and the flight goes on.
+  await touch("touchStart", [{ x, y: y - 60, id: 0 }, { x: 300, y: 300, id: 1 }]);
+  await touch("touchMove", [{ x, y: y - 60, id: 0 }, { x: 200, y: 300, id: 1 }]);
+  await expect.poll(async () => apart((await pose(page)).ahead, start.ahead)).toBeGreaterThan(0.3);
+  const turned = await pose(page);
+  await expect.poll(async () => apart((await pose(page)).position, turned.position)).toBeGreaterThan(0.5);
+
+  // Letting go stops the flight.
+  await touch("touchEnd", []);
+  await page.waitForTimeout(1500);
+  const rest = await pose(page);
+  await page.waitForTimeout(500);
+  expect(apart((await pose(page)).position, rest.position)).toBeLessThan(0.01);
+
+  // Done leaves the camera there and brings the controls back.
+  await page.locator("#btn-fly-done").tap();
+  await expect(page.locator(".caption p")).toHaveText("Free Look");
+  await expect(page.locator("#fly-stick")).toBeHidden();
+  await expect(page.locator(".toolbar")).toBeVisible();
+  expect(apart((await pose(page)).position, rest.position)).toBeLessThan(0.01);
+  await page.locator("#btn-next").tap();
+  await expect(page.locator(".caption p")).not.toHaveText("Free Look");
+});
+
+test("flying by touch into the Sun stops outside it", async ({ page }) => {
+  await page.locator("#btn-fps").tap();
+  await page.evaluate(() => {
+    const { fakeCamera, fps, solarSystem } = (window as any).__solar;
+    fakeCamera.position.setLength(solarSystem.Sun.baseRadius * 2);
+    fps.setStick(0, 1);
+  });
+  await page.waitForTimeout(4000);
+  const { distance, radius } = await page.evaluate(() => {
+    const { fakeCamera, solarSystem } = (window as any).__solar;
+    return { distance: fakeCamera.position.length(), radius: solarSystem.Sun.baseRadius };
+  });
+  expect(distance).toBeGreaterThan(radius * 1.2);
+  expect(distance).toBeLessThan(radius * 1.8);
 });
 
 test("the tools and the strip sit at the bottom and leave the scene clear", async ({ page }) => {

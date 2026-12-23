@@ -24,6 +24,8 @@ const readCoachSeen = (): CoachSeen => {
 interface TutorialStep {
   title: string;
   body: string;
+  /** Text for touch screens, where it differs. */
+  touchBody?: string;
   target?: string;
 }
 
@@ -71,6 +73,7 @@ const STEPS: TutorialStep[] = [
   {
     title: "Free roam",
     body: "The Free Roam button starts first-person flight. Move with WASD, rise and sink with Space and C, boost with Shift, and scroll to change speed. Click the view to capture the pointer. Esc releases it, and Esc again exits.",
+    touchBody: "The Free Roam button lets you fly through space. Push the stick to move and drag anywhere else to look around. Done stops the flight.",
     target: "#btn-fps",
   },
   {
@@ -233,7 +236,7 @@ export class Tutorial {
     this.dismissCoachMark();
     this.active = true;
     this.stepIndex = 0;
-    // Skip tools that this screen does not show (Free Roam on touch screens).
+    // Skip tools that this screen does not show.
     this.steps = STEPS.filter(
       ({ target }) =>
         !target || document.querySelector(target)?.getClientRects().length
@@ -260,7 +263,8 @@ export class Tutorial {
   private renderStep() {
     const step = this.steps[this.stepIndex];
     this.tooltipTitle.textContent = step.title;
-    this.tooltipBody.textContent = step.body;
+    this.tooltipBody.textContent =
+      (window.matchMedia("(hover: none)").matches && step.touchBody) || step.body;
     this.counter.textContent = `${this.stepIndex + 1} / ${this.steps.length}`;
     this.positionHighlight(step.target);
   }

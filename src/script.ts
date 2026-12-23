@@ -44,6 +44,7 @@ import { CameraFlight } from "./setup/flight";
 import type { FlightGoal } from "./setup/flight";
 import { BodyNames } from "./setup/body-names";
 import { FreeRoam } from "./setup/fly";
+import { FlyStick } from "./setup/fly-stick";
 import { FreeCamera } from "./setup/free-camera";
 import { PathFader } from "./setup/path-visibility";
 import { Cinematic, showToast } from "./setup/cinematic";
@@ -406,6 +407,7 @@ const placeOverview = (): void => {
 
 // ─── Travel ──────────────────────────────────────────────────────────────
 const FLIGHT_MS = 1500;
+const touchOnly = window.matchMedia("(hover: none) and (pointer: coarse)");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** Free the cameras for a flight that will end at `name`. */
@@ -567,7 +569,8 @@ const centreView = (nowMs: number, dt: number): void => {
     lastShiftCheck = nowMs;
     let left = 0;
     let bottom = 0;
-    if (!document.body.classList.contains("cinematic")) {
+    // The strip has no height while flying by touch.
+    if (stripEl.offsetHeight && !document.body.classList.contains("cinematic")) {
       const phone = sizes.width <= 620;
       bottom = sizes.height - stripEl.offsetTop;
       if (!phone) left = toolbarEl.offsetWidth;
@@ -731,6 +734,44 @@ document.getElementById("btn-tour")?.addEventListener("click", () => {
   tour.start();
 });
 
+// ─── What is near the camera in Free Roam and Free Look ──────────────────
+const roamBodies = Object.entries(solarSystem).filter(
+  ([, object]) => object.type !== "ring"
+);
+const nearest = { name: "Sun", gap: 0, radius: 1, centre: new THREE.Vector3() };
+const roamPosition = new THREE.Vector3();
+
+/** Find the body whose surface is closest to the camera. */
+const findNearest = (): void => {
+  nearest.gap = Infinity;
+  for (const [name, object] of roamBodies) {
+    if (!object.mesh.visible) continue;
+    object.mesh.getWorldPosition(roamPosition);
+    const radius = object.baseRadius * getWorldScale(name);
+    const gap = roamPosition.distanceTo(fakeCamera.position) - radius;
+    if (gap >= nearest.gap) continue;
+    nearest.name = name;
+    nearest.gap = gap;
+    nearest.radius = radius;
+    nearest.centre.copy(roamPosition);
+  }
+};
+
+/** Closest a touch flight gets to a surface. */
+const getClearance = (): number => Math.max(nearest.radius * 0.6, 0.15);
+
+/** Keep a touch flight outside the bodies and inside the solar system. */
+const keepInSpace = (): void => {
+  const clearance = getClearance();
+  if (nearest.gap < clearance) {
+    fakeCamera.position
+      .sub(nearest.centre)
+      .setLength(nearest.radius + clearance)
+      .add(nearest.centre);
+  }
+  fakeCamera.position.clampLength(0, options.trueScale ? 1_500_000 : 150);
+};
+
 // Free-roam first-person flight mode
 const fps = new FreeRoam({
   camera: fakeCamera,
@@ -739,6 +780,13 @@ const fps = new FreeRoam({
   // world scale so flight speed stays usable across the system.
   getWorldScale: () =>
     detached ? getWorldScale("Sun") : getWorldScale(options.focus),
+  // Fast in open space and slow beside a body, because a thumb stick has no
+  // speed control of its own.
+  getStickSpeed: () => {
+    const clearance = getClearance();
+    const speed = Math.max(nearest.gap - clearance, clearance);
+    return Math.min(speed, options.trueScale ? 100_000 : 25);
+  },
   onEnter: () => {
     tour.stop();
     flight.cancel();
@@ -751,6 +799,10 @@ const fps = new FreeRoam({
     captionEl.textContent = "Free Roam";
     document.body.classList.add("fps-active");
     document.body.classList.remove("fps-locked");
+    findNearest();
+    if (touchOnly.matches) {
+      showToast("Push the stick to fly. Drag anywhere else to look around.", 5000);
+    }
     document
       .getElementById("btn-fps")
       ?.setAttribute("data-tooltip", "Exit free roam");
@@ -762,6 +814,7 @@ const fps = new FreeRoam({
     }
   },
   onExit: () => {
+    flyStick.release();
     document.body.classList.remove("fps-active");
     document.body.classList.remove("fps-locked");
     document
@@ -779,12 +832,19 @@ const fps = new FreeRoam({
     captionEl.textContent = "Free Look";
     window.setTimeout(() => {
       if (detached && !fps.active) {
-        showToast("Free Look. Click a planet or press an arrow to travel again.", 5000);
+        showToast(
+          touchOnly.matches
+            ? "Free Look. Tap a planet or an arrow to travel again."
+            : "Free Look. Click a planet or press an arrow to travel again.",
+          5000
+        );
       }
     });
   },
 });
 fps.attach();
+const flyStick = new FlyStick(fps.setStick);
+document.getElementById("btn-fly-done")?.addEventListener("click", fps.exit);
 
 // Third mode: detached free camera (drag-look + wheel-dolly) after free roam.
 const freeCamera = new FreeCamera({
@@ -1083,6 +1143,11 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     object.tick(elapsedTime);
   }
 
+  // With no body in focus, show every orbit and name, as in the opening view.
+  const roaming = fps.active || detached;
+  if (roaming) findNearest();
+  pathFader.overview = overview || roaming;
+
   // Orbit-ring declutter: fade paths by rank + distance, keep the focus
   // body's ring as the beacon.
   pathFader.update(fakeCamera.getWorldPosition(pathFaderCameraPos));
@@ -1137,6 +1202,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   // fight unconstrained flight, and it has no pivot in detached mode).
   if (fps.active) {
     fps.update(dt);
+    if (fps.touch) keepInSpace();
     // Live flight-speed HUD (compact title readout).
     const speedEl = document.getElementById("fps-speed-value");
     if (speedEl) {
@@ -1181,8 +1247,8 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
   labelRenderer.render(scene, camera);
   bodyNames.update(
     camera,
-    options.focus,
-    overview,
+    roaming ? nearest.name : options.focus,
+    overview || roaming,
     options.showLabels,
     sizes.width,
     sizes.height

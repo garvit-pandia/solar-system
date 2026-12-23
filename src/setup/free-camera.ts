@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { TOUCH_SENSITIVITY } from "./fly";
 
 const PITCH_LIMIT = Math.PI / 2 - 0.01;
 const LOOK_SENSITIVITY = 0.0022;
@@ -167,8 +168,9 @@ export class FreeCamera {
     this.lastX = e.clientX;
     this.lastY = e.clientY;
     this.dragMoved += Math.abs(dx) + Math.abs(dy);
-    this.yaw -= dx * LOOK_SENSITIVITY;
-    this.pitch = clamp(this.pitch - dy * LOOK_SENSITIVITY, -PITCH_LIMIT, PITCH_LIMIT);
+    const turn = e.pointerType === "touch" ? TOUCH_SENSITIVITY : LOOK_SENSITIVITY;
+    this.yaw -= dx * turn;
+    this.pitch = clamp(this.pitch - dy * turn, -PITCH_LIMIT, PITCH_LIMIT);
   };
 
   private onPointerUp = (e: PointerEvent): void => {

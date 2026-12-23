@@ -29,6 +29,11 @@ was removed.
   there. The Labels button hides them.
 - **Zoom** glides, and the view is centred in the space the panels leave free.
 - **Constellations** start switched off.
+- **Free Roam on phones**: a thumb stick (`setup/fly-stick.ts`) moves the camera
+  and another finger turns it. The stick speed follows the distance to the
+  nearest body, and a flight by touch stays outside the bodies. Done leaves.
+- **Names and orbits** all show in Free Roam and Free Look, as in the opening
+  view.
 - **Motion trails** are cleared when the scale changes. They used to leave
   straight lines from the Sun.
 

@@ -35,7 +35,8 @@ Built and maintained by [Garvit](https://github.com/garvit-pandia).
 - **True-scale mode** — real sizes and real distances (1 unit = Earth's
   radius); the Sun becomes 109× Earth and space gets properly vast
 - **Free-roam FPS flight** — pointer-lock mouse look, WASD movement, boost,
-  adjustable speed; detached free camera included
+  adjustable speed; detached free camera included. On phones a thumb stick
+  flies and a drag looks around
 - **Time controls** — pause, reverse, speed presets (×0.125 … ×100), a
   fine-grained speed slider, time-travel date jumps, and a live
   simulated-date HUD
@@ -159,6 +160,7 @@ npm run preview     # locally serve the production bundle (check the dist/ outpu
 | `1–9`, `0` | Jump to the Sun, Mercury … Neptune (the Moon is `5`) |
 | `Ctrl+K` | Search palette (all 23 bodies) |
 | `WASD` + mouse | Fly (free-roam mode) |
+| Thumb stick + drag | Fly on a phone (free-roam mode) |
 | `H` | Cinematic mode (hide UI) |
 | `P` | Save PNG screenshot |
 | Settings (sliders button) | Pause, reverse, simulation speed |
