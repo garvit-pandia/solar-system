@@ -22,6 +22,11 @@ export const showToast = (message: string, durationMs = 2400): void => {
   toastTimer = window.setTimeout(() => el.classList.remove("show"), durationMs);
 };
 
+export const hideToast = (): void => {
+  window.clearTimeout(toastTimer);
+  document.getElementById("app-toast")?.classList.remove("show");
+};
+
 /**
  * Cinematic mode + one-click screenshot.
  *

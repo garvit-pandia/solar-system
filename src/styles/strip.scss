@@ -134,3 +134,14 @@ body.fps-active .caption button {
     }
   }
 }
+
+@media (max-width: 360px) {
+  #sim-date {
+    padding: 0 8px;
+    font-size: 0.75rem;
+  }
+
+  .caption button {
+    width: 32px;
+  }
+}

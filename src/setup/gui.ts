@@ -178,6 +178,7 @@ export const createGUI = (
   const showSettings = (open: boolean): void => {
     gui.show(open);
     settingsButton?.classList.toggle("is-active", open);
+    document.body.classList.toggle("settings-open", open);
     settingsButton?.setAttribute("aria-expanded", String(open));
   };
   showSettings(false);

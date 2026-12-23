@@ -90,3 +90,19 @@
     }
   }
 }
+
+/* A phone on its side: leave room for the planet. */
+@media (min-width: 621px) and (max-width: 900px) {
+  #info-panel {
+    width: 300px;
+  }
+}
+
+/* Small screens have room for one panel, so the settings and the quiz replace
+   the card. It comes back when they close. */
+@media (max-width: 900px) {
+  body.settings-open #info-panel,
+  body.quiz-open #info-panel {
+    display: none;
+  }
+}
