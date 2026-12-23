@@ -6,7 +6,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass";
 import { createEnvironmentMap } from "./setup/environment-map";
 import { createStarfield } from "./setup/starfield";
-import { createLights } from "./setup/lights";
+import { createLights, LIGHT_SCALE } from "./setup/lights";
 import {
   createSolarSystem,
   applyTrueScale,
@@ -154,7 +154,7 @@ renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.setSize(sizes.width, sizes.height);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 enableKTX2(renderer);
 
 // Solar system
@@ -257,7 +257,7 @@ const applyScaleMode = (enabled: boolean) => {
   pathFader.applyTrueScale(enabled);
   // The giant true-scale Sun blows out the bloom halo into a muddy blob —
   // tone the bloom down while true scale is active.
-  bloomStrength = enabled ? 0.12 : 0.6;
+  bloomStrength = enabled ? 0.06 : 0.3;
   bloomPass.strength = bloomStrength;
   setCameraFar(enabled ? FAR_TRUE_SCALE : FAR_VIEW);
   if (enabled) {
@@ -389,7 +389,8 @@ const renderScene = new RenderPass(scene, camera);
 // soft halo. rebuildBloom() recreates it on window resize.
 // UnrealBloomPass(resolution, strength, radius, threshold): threshold 1.05
 // keeps planet whites (~1.0 max) clean while the HDR Sun (gain ~2.0) blooms.
-let bloomStrength = 0.6;
+// Newer three.js blurs wider, so half the old strength gives the same glow.
+let bloomStrength = 0.3;
 let bloomPass = new UnrealBloomPass(
   new THREE.Vector2(sizes.width / 2, sizes.height / 2),
   bloomStrength,
@@ -720,7 +721,9 @@ canvas.addEventListener("pointermove", (e) => {
 });
 
 // Animate
-const clock = new THREE.Clock();
+const timer = new THREE.Timer();
+// Ignore the time spent in a hidden tab.
+timer.connect(document);
 // Seed the clock with the real current date — the ephemeris places every
 // planet at its REAL position for TODAY (Keplerian elements), so the
 // sim-date HUD must also start at today to describe the same instant.
@@ -755,7 +758,7 @@ const eventScanner = new EventScanner({
 fakeCamera.layers.enable(LAYERS.POILabel);
 
 // GUI
-createGUI(solarSystem, clock, fakeCamera, asteroidBelt, kuiperBelt, applyScaleMode);
+createGUI(solarSystem, fakeCamera, asteroidBelt, kuiperBelt, applyScaleMode);
 
 // Search & quick-nav palette (Ctrl+K / magnifier / number keys)
 const palette = new NavPalette({
@@ -813,14 +816,18 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
 (function tick() {
   // Clamp the raw delta so a background tab (huge delta on return) or a
   // frame hitch cannot teleport the simulation date and planet positions.
-  const dt = Math.min(clock.getDelta(), 0.1);
-  elapsedTime += dt * options.speed;
+  timer.update();
+  const dt = Math.min(timer.getDelta(), 0.1);
+  // Pausing stops the simulation only. The camera, transitions and fades
+  // keep running on dt.
+  if (options.clock) elapsedTime += dt * options.speed;
 
   // Smooth ambient transitions toward the current target (toolbar preset
   // or GUI slider).
-  if (ambientLight.intensity !== options.ambient) {
+  const ambientTarget = options.ambient * LIGHT_SCALE;
+  if (ambientLight.intensity !== ambientTarget) {
     ambientLight.intensity +=
-      (options.ambient - ambientLight.intensity) * Math.min(1, dt * 6);
+      (ambientTarget - ambientLight.intensity) * Math.min(1, dt * 6);
   }
 
   // True-scale morph tween (see applyScaleMode).

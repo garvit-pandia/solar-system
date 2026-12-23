@@ -34,7 +34,7 @@ const fuzzyMatch = (query: string, name: string): number | null => {
       if (ni === 0 && qi === 0) score += 5; // exact prefix
       if (ni === lastMatch + 1) score += 3; // consecutive run
       else score += 1; // gap (no bonus)
-      if (ni === 0 || /[\s'\-]/.test(n[ni - 1])) score += 2; // word start
+      if (ni === 0 || /[\s'-]/.test(n[ni - 1])) score += 2; // word start
       lastMatch = ni;
       qi++;
     }
@@ -143,7 +143,8 @@ export class NavPalette {
   }
 
   toggle = (): void => {
-    this.isOpen ? this.close() : this.open();
+    if (this.isOpen) this.close();
+    else this.open();
   };
 
   open = (): void => {

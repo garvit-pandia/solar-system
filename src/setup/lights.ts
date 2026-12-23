@@ -1,6 +1,12 @@
 import * as THREE from "three";
 
 /**
+ * three.js r155 dropped a hidden factor of pi from its lights. Multiplying
+ * every intensity by it keeps the brightness the scene was tuned for.
+ */
+export const LIGHT_SCALE = Math.PI;
+
+/**
  * Sun-direction lighting for the whole system.
  *
  * Two hard-won constraints:
@@ -14,12 +20,12 @@ import * as THREE from "three";
  */
 export const createLights = (): Lights => {
   // Ambient light
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.1);
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.1 * LIGHT_SCALE);
 
   // Point light — the Sun (warm key that keeps texture: 0.7 sun + 0.32 day
   // ambient ≈ 1.0 max, at the clip point so daysides hold detail).
-  const pointLight = new THREE.PointLight(0xfff2d8, 0.7, 0, 0);
-  // 2048² per cube face (6 faces) — PCFSoft + radius 16 already soften the
+  const pointLight = new THREE.PointLight(0xfff2d8, 0.7 * LIGHT_SCALE, 0, 0);
+  // 2048² per cube face (6 faces) — PCF + radius 16 already soften the
   // edges; 4096² was measurable fill-rate for no visible gain at planet
   // scale. (Shadows are disabled entirely in true-scale mode — the shadow
   // camera only covers 45 units around the Sun, wide enough to reach
